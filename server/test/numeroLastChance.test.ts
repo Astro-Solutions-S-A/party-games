@@ -3,6 +3,7 @@ import type { FakeClient } from "./helpers.js";
 import {
   type NumeroFixture,
   currentClient,
+  finishTurnByQuorum,
   lastError,
   numeroState,
   setupNumeroLobby,
@@ -107,6 +108,43 @@ describe("last chance trigger", () => {
     vi.advanceTimersByTime(10_001);
     expect(state.subPhase).toBe("results");
     expect(state.endReason).toBe("last_chance");
+  });
+
+  it("ends the match when the final turn is passed with 'Siguiente'", async () => {
+    const f = await setupNumeroPlay(3);
+    const state = numeroState(f);
+    guessRight(f, currentClient(f));
+    guessRight(f, currentClient(f));
+    expect(state.lastChanceTurn).toBe(true);
+    finishTurnByQuorum(f);
+    expect(state.subPhase).toBe("results");
+    expect(state.endReason).toBe("last_chance");
+    expect(state.lastChanceTurn).toBe(false);
+  });
+
+  it("fewer than 2 participants during the final turn ends with not_enough_players", async () => {
+    const f = await setupNumeroPlay(3);
+    const state = numeroState(f);
+    guessRight(f, currentClient(f));
+    guessRight(f, currentClient(f));
+    const holder = currentClient(f);
+    const [gone1, gone2] = f.clients.filter((c) => c !== holder);
+    f.harness.leaveConsented(gone1);
+    expect(state.subPhase).toBe("playing");
+    expect(state.lastChanceTurn).toBe(true);
+    f.harness.leaveConsented(gone2);
+    expect(state.subPhase).toBe("results");
+    expect(state.endReason).toBe("not_enough_players");
+  });
+
+  it("the final-turn holder leaving when everyone else guessed ends the match", async () => {
+    const f = await setupNumeroPlay(3);
+    const state = numeroState(f);
+    guessRight(f, currentClient(f));
+    guessRight(f, currentClient(f));
+    f.harness.leaveConsented(currentClient(f));
+    expect(state.subPhase).toBe("results");
+    expect(state.endReason).toBe("all_guessed");
   });
 
   it("keeps the old behavior when the option is off", async () => {

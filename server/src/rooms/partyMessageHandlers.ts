@@ -126,7 +126,7 @@ export function handleNewRound(deps: PartyRoomMessageDeps, client: Client): void
       deps,
       client,
       "results",
-      "Solo puedes iniciar una nueva ronda desde la pantalla de resultados.",
+      "Solo puedes iniciar una nueva partida desde la pantalla de resultados.",
     )
   ) {
     return;

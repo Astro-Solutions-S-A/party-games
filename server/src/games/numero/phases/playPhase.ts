@@ -192,6 +192,10 @@ export function evaluateNextQuorum(ctx: GameRoomContext, runtime: NumeroRuntime)
     numero.nextConfirmedIds.push(id);
   }
   if (numero.asked && status.reached) {
+    if (numero.lastChanceTurn) {
+      finishGame(ctx, runtime, "last_chance");
+      return;
+    }
     advanceTurn(ctx, runtime, true);
   }
 }
