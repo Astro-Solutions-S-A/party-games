@@ -1,5 +1,13 @@
 import { useState } from "react";
-import type { PartyRoomSnapshot } from "../net/types.ts";
+import { Button } from "../components/Button.tsx";
+import { Card } from "../components/Card.tsx";
+import { HostActionFooter } from "../components/HostActionFooter.tsx";
+import {
+  PlayerList,
+  type PlayerBadge,
+  type PlayerListItem,
+} from "../components/PlayerList.tsx";
+import type { GameCatalogSnapshot, PartyRoomSnapshot } from "../net/types.ts";
 
 interface LobbyScreenProps {
   roomState: PartyRoomSnapshot;
@@ -8,30 +16,12 @@ interface LobbyScreenProps {
   onStartGame: () => void;
 }
 
-export function LobbyScreen({
-  roomState,
-  mySessionId,
-  onSelectGame,
-  onStartGame,
-}: LobbyScreenProps) {
+function RoomCodeCard({ roomCode }: { roomCode: string }) {
   const [copied, setCopied] = useState(false);
-
-  const isHost = roomState.hostSessionId === mySessionId;
-  const connectedPlayers = roomState.players.filter((player) => player.connected);
-  const selectedGame =
-    roomState.games.find((game) => game.id === roomState.selectedGameId) ??
-    roomState.games[0];
-  const minPlayers = selectedGame?.minPlayers ?? 3;
-  const missingPlayers = Math.max(0, minPlayers - connectedPlayers.length);
-  const canStart =
-    isHost &&
-    Boolean(selectedGame?.enabled) &&
-    connectedPlayers.length >= minPlayers;
-  const hasAnyScore = roomState.players.some((player) => player.score > 0);
 
   const handleCopyCode = async () => {
     try {
-      await navigator.clipboard.writeText(roomState.roomCode);
+      await navigator.clipboard.writeText(roomCode);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -40,144 +30,180 @@ export function LobbyScreen({
   };
 
   return (
-    <div className="stack-lg">
-      <section className="card room-code-hero" aria-label="Código de sala">
-        <span className="section-eyebrow">Código de sala</span>
-        <div className="room-code-big">{roomState.roomCode}</div>
-        <p className="muted-text text-center">
-          Comparte este código para que los demás entren desde su celular.
-        </p>
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
-          onClick={handleCopyCode}
-        >
-          {copied ? "¡Código copiado!" : "Copiar código"}
-        </button>
-      </section>
+    <Card className="room-code-hero" aria-label="Código de sala">
+      <span className="section-eyebrow">Código de sala</span>
+      <div className="room-code-big">{roomCode}</div>
+      <p className="muted-text text-center">
+        Comparte este código para que los demás entren desde su celular.
+      </p>
+      <Button variant="secondary" size="sm" onClick={handleCopyCode}>
+        {copied ? "¡Código copiado!" : "Copiar código"}
+      </Button>
+    </Card>
+  );
+}
 
-      <section className="card" aria-label="Lista de jugadores">
+function GameCatalogCard({
+  games,
+  selectedGameId,
+  isHost,
+  onSelectGame,
+}: {
+  games: GameCatalogSnapshot[];
+  selectedGameId: string;
+  isHost: boolean;
+  onSelectGame: (gameId: string) => void;
+}) {
+  return (
+    <Card aria-label="Selección de juego">
+      <div className="card-header">
+        <h2 className="card-title">Elige un juego</h2>
+        {!isHost && <span className="pill pill-muted">Elige el anfitrión</span>}
+      </div>
+
+      <div className="game-list">
+        {games.map((game) => {
+          const isSelected = selectedGameId === game.id;
+          const isDisabled = !game.enabled;
+
+          return (
+            <button
+              key={game.id}
+              type="button"
+              className={`game-card${isSelected ? " is-selected" : ""}${
+                isDisabled ? " is-disabled" : ""
+              }`}
+              disabled={isDisabled || !isHost}
+              onClick={() => {
+                if (isHost && game.enabled) onSelectGame(game.id);
+              }}
+              aria-pressed={isSelected}
+            >
+              <div className="game-card-top">
+                <strong className="game-card-name">{game.name}</strong>
+                {game.badge ? (
+                  <span className="badge badge-muted">{game.badge}</span>
+                ) : isSelected ? (
+                  <span className="badge badge-success">Seleccionado</span>
+                ) : null}
+              </div>
+              <p className="game-card-desc">{game.description}</p>
+              {game.enabled && (
+                <span className="game-card-meta">
+                  Mínimo {game.minPlayers} jugadores
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </Card>
+  );
+}
+
+function LobbyFooter({
+  isHost,
+  canStart,
+  minPlayers,
+  missingPlayers,
+  onStartGame,
+}: {
+  isHost: boolean;
+  canStart: boolean;
+  minPlayers: number;
+  missingPlayers: number;
+  onStartGame: () => void;
+}) {
+  return (
+    <HostActionFooter
+      isHost={isHost}
+      waitingText="Esperando a que el anfitrión inicie la partida…"
+    >
+      <Button size="lg" block disabled={!canStart} onClick={onStartGame}>
+        Empezar partida
+      </Button>
+      {missingPlayers > 0 && (
+        <p className="muted-text text-center">
+          Se necesitan al menos {minPlayers} jugadores conectados (
+          {missingPlayers === 1
+            ? "falta 1 jugador"
+            : `faltan ${missingPlayers} jugadores`}
+          ).
+        </p>
+      )}
+    </HostActionFooter>
+  );
+}
+
+export function LobbyScreen({
+  roomState,
+  mySessionId,
+  onSelectGame,
+  onStartGame,
+}: LobbyScreenProps) {
+  const isHost = roomState.hostSessionId === mySessionId;
+  const connectedCount = roomState.players.filter((p) => p.connected).length;
+  const selectedGame =
+    roomState.games.find((game) => game.id === roomState.selectedGameId) ??
+    roomState.games[0];
+  const minPlayers = selectedGame?.minPlayers ?? 3;
+  const missingPlayers = Math.max(0, minPlayers - connectedCount);
+  const canStart =
+    isHost && Boolean(selectedGame?.enabled) && connectedCount >= minPlayers;
+  const hasAnyScore = roomState.players.some((player) => player.score > 0);
+
+  const playerItems: PlayerListItem[] = roomState.players.map((player) => {
+    const badges: PlayerBadge[] = [];
+    if (hasAnyScore) {
+      badges.push({ label: `${player.score} pts`, tone: "muted" });
+    }
+    if (player.sessionId === mySessionId) {
+      badges.push({ label: "Tú", tone: "primary" });
+    }
+    if (player.sessionId === roomState.hostSessionId) {
+      badges.push({ label: "Anfitrión", tone: "amber" });
+    }
+    if (!player.connected) {
+      badges.push({ label: "Desconectado", tone: "danger" });
+    }
+    return {
+      id: player.sessionId,
+      name: player.name,
+      statusDot: player.connected ? "online" : "offline",
+      isMe: player.sessionId === mySessionId,
+      isDisconnected: !player.connected,
+      badges,
+    };
+  });
+
+  return (
+    <div className="stack-lg">
+      <RoomCodeCard roomCode={roomState.roomCode} />
+
+      <Card aria-label="Lista de jugadores">
         <div className="card-header">
           <h2 className="card-title">Jugadores</h2>
           <span className="pill pill-primary">
-            {connectedPlayers.length} conectados
+            {connectedCount} conectados
           </span>
         </div>
+        <PlayerList items={playerItems} />
+      </Card>
 
-        <ul className="player-list">
-          {roomState.players.map((player) => {
-            const isMe = player.sessionId === mySessionId;
-            const isPlayerHost = player.sessionId === roomState.hostSessionId;
-            return (
-              <li
-                key={player.sessionId}
-                className={`player-row${isMe ? " is-me" : ""}${
-                  !player.connected ? " is-disconnected" : ""
-                }`}
-              >
-                <div className="player-row-main">
-                  <span
-                    className={`status-dot${
-                      player.connected ? " is-online" : " is-offline"
-                    }`}
-                    aria-hidden="true"
-                  />
-                  <span className="player-name">{player.name}</span>
-                </div>
+      <GameCatalogCard
+        games={roomState.games}
+        selectedGameId={roomState.selectedGameId}
+        isHost={isHost}
+        onSelectGame={onSelectGame}
+      />
 
-                <div className="badge-row">
-                  {hasAnyScore && (
-                    <span className="badge badge-muted">{player.score} pts</span>
-                  )}
-                  {isMe && <span className="badge badge-primary">Tú</span>}
-                  {isPlayerHost && (
-                    <span className="badge badge-amber">Anfitrión</span>
-                  )}
-                  {!player.connected && (
-                    <span className="badge badge-danger">Desconectado</span>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-
-      <section className="card" aria-label="Selección de juego">
-        <div className="card-header">
-          <h2 className="card-title">Elige un juego</h2>
-          {!isHost && <span className="pill pill-muted">Elige el anfitrión</span>}
-        </div>
-
-        <div className="game-list">
-          {roomState.games.map((game) => {
-            const isSelected = roomState.selectedGameId === game.id;
-            const isDisabled = !game.enabled;
-
-            return (
-              <button
-                key={game.id}
-                type="button"
-                className={`game-card${isSelected ? " is-selected" : ""}${
-                  isDisabled ? " is-disabled" : ""
-                }`}
-                disabled={isDisabled || !isHost}
-                onClick={() => {
-                  if (isHost && game.enabled) {
-                    onSelectGame(game.id);
-                  }
-                }}
-                aria-pressed={isSelected}
-              >
-                <div className="game-card-top">
-                  <strong className="game-card-name">{game.name}</strong>
-                  {game.badge ? (
-                    <span className="badge badge-muted">{game.badge}</span>
-                  ) : isSelected ? (
-                    <span className="badge badge-success">Seleccionado</span>
-                  ) : null}
-                </div>
-                <p className="game-card-desc">{game.description}</p>
-                {game.enabled && (
-                  <span className="game-card-meta">
-                    Mínimo {game.minPlayers} jugadores
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="action-footer">
-        {isHost ? (
-          <div className="stack-sm">
-            <button
-              type="button"
-              className="btn btn-primary btn-lg btn-block"
-              disabled={!canStart}
-              onClick={onStartGame}
-            >
-              Empezar partida
-            </button>
-            {missingPlayers > 0 && (
-              <p className="muted-text text-center">
-                Se necesitan al menos {minPlayers} jugadores conectados (
-                {missingPlayers === 1
-                  ? "falta 1 jugador"
-                  : `faltan ${missingPlayers} jugadores`}
-                ).
-              </p>
-            )}
-          </div>
-        ) : (
-          <div className="card card-subtle text-center">
-            <p className="muted-text">
-              Esperando a que el anfitrión inicie la partida…
-            </p>
-          </div>
-        )}
-      </section>
+      <LobbyFooter
+        isHost={isHost}
+        canStart={canStart}
+        minPlayers={minPlayers}
+        missingPlayers={missingPlayers}
+        onStartGame={onStartGame}
+      />
     </div>
   );
 }

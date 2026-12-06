@@ -1,8 +1,15 @@
 import { useState, type FormEvent } from "react";
+import { Banner } from "../../components/Banner.tsx";
+import { Button } from "../../components/Button.tsx";
+import { Card } from "../../components/Card.tsx";
+import {
+  PlayerList,
+  type PlayerListItem,
+} from "../../components/PlayerList.tsx";
+import { PresetCategoryField } from "../../components/PresetCategoryField.tsx";
 import type {
   ImpostorPrivateState,
   PartyRoomSnapshot,
-  PresetMode,
 } from "../../net/types.ts";
 
 const MAX_ENTRIES_PER_PLAYER = 5;
@@ -16,29 +23,16 @@ interface ImpostorSubmissionScreenProps {
   onUpdateConfig: (patch: Record<string, unknown>) => void;
 }
 
-export function ImpostorSubmissionScreen({
-  roomState,
-  mySessionId,
-  privateState,
+function SubmissionEntryForm({
+  myCount,
   onSubmitEntry,
-  onUpdateConfig,
-}: ImpostorSubmissionScreenProps) {
+}: {
+  myCount: number;
+  onSubmitEntry: (text: string) => void;
+}) {
   const [entryText, setEntryText] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
-
-  const { impostor, playersById, hostSessionId } = roomState;
-  const isHost = hostSessionId === mySessionId;
-  const isParticipant = impostor.roundPlayerIds.includes(mySessionId);
-  const myCount = impostor.submittedCounts[mySessionId] ?? 0;
-  const myEntries = privateState?.myEntries ?? [];
   const reachedMax = myCount >= MAX_ENTRIES_PER_PLAYER;
-
-  const connectedRoundIds = impostor.roundPlayerIds.filter(
-    (id) => playersById[id]?.connected,
-  );
-  const readyCount = connectedRoundIds.filter(
-    (id) => (impostor.submittedCounts[id] ?? 0) >= 1,
-  ).length;
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -57,8 +51,149 @@ export function ImpostorSubmissionScreen({
   };
 
   return (
+    <form className="stack-md" onSubmit={handleSubmit} noValidate>
+      <div className="field">
+        <label className="field-label" htmlFor="secret-entry-input">
+          Tu palabra o frase ({myCount}/{MAX_ENTRIES_PER_PLAYER})
+        </label>
+        <div className="input-row">
+          <input
+            id="secret-entry-input"
+            className="input"
+            type="text"
+            placeholder="Ej. Aeropuerto, Pizza, Harry Potter…"
+            maxLength={MAX_ENTRY_LENGTH}
+            value={entryText}
+            disabled={reachedMax}
+            onChange={(event) => {
+              setEntryText(event.target.value);
+              if (localError) setLocalError(null);
+            }}
+          />
+          <Button
+            type="submit"
+            disabled={reachedMax || entryText.trim().length === 0}
+          >
+            Enviar
+          </Button>
+        </div>
+        {localError && <span className="field-error">{localError}</span>}
+        {myCount >= 1 && !reachedMax && (
+          <span className="field-helper text-success">
+            ¡Ya cumpliste el mínimo! Puedes enviar más palabras mientras esperas
+            a los demás.
+          </span>
+        )}
+        {reachedMax && (
+          <span className="field-helper">
+            Ya enviaste el máximo de {MAX_ENTRIES_PER_PLAYER} palabras en esta
+            ronda.
+          </span>
+        )}
+      </div>
+    </form>
+  );
+}
+
+function SubmissionStatusCard({
+  roomState,
+  mySessionId,
+}: {
+  roomState: PartyRoomSnapshot;
+  mySessionId: string;
+}) {
+  const { impostor, playersById } = roomState;
+  const items: PlayerListItem[] = impostor.roundPlayerIds.map((id) => {
+    const player = playersById[id];
+    const count = impostor.submittedCounts[id] ?? 0;
+    const isConnected = player?.connected ?? false;
+    const badge = !isConnected
+      ? { label: "Desconectado", tone: "danger" as const }
+      : count >= 1
+        ? { label: `Listo (${count})`, tone: "success" as const }
+        : { label: "Pendiente", tone: "amber" as const };
+
+    return {
+      id,
+      name: player?.name ?? "Jugador",
+      statusDot: isConnected ? "online" : "offline",
+      isMe: id === mySessionId,
+      isDisconnected: !isConnected,
+      badges: [badge],
+    };
+  });
+
+  return (
+    <Card>
+      <div className="card-header">
+        <h3 className="card-title">Estado de los jugadores</h3>
+        <span className="pill pill-muted">
+          {impostor.totalPoolEntries}{" "}
+          {impostor.totalPoolEntries === 1 ? "palabra" : "palabras"} en el pozo
+        </span>
+      </div>
+      <PlayerList items={items} />
+      <p className="muted-text text-center">
+        La ronda empezará automáticamente cuando todos los jugadores conectados
+        envíen al menos 1 palabra.
+      </p>
+    </Card>
+  );
+}
+
+function HostCategoryFallbackCard({
+  roomState,
+  onUpdateConfig,
+}: {
+  roomState: PartyRoomSnapshot;
+  onUpdateConfig: (patch: Record<string, unknown>) => void;
+}) {
+  const { impostor } = roomState;
+  return (
+    <Card variant="subtle">
+      <div className="card-header">
+        <h3 className="card-title">Categoría de respaldo</h3>
+        <span className="badge badge-amber">Anfitrión</span>
+      </div>
+      <PresetCategoryField
+        categories={impostor.categories}
+        categoryId={impostor.config.presetCategoryId}
+        presetMode={impostor.config.presetMode}
+        editable
+        selectId="submission-category-select"
+        showLabels={false}
+        showHelper={false}
+        onChangeCategory={(presetCategoryId) =>
+          onUpdateConfig({ presetCategoryId })
+        }
+        onChangeMode={(presetMode) => onUpdateConfig({ presetMode })}
+      />
+    </Card>
+  );
+}
+
+export function ImpostorSubmissionScreen({
+  roomState,
+  mySessionId,
+  privateState,
+  onSubmitEntry,
+  onUpdateConfig,
+}: ImpostorSubmissionScreenProps) {
+  const { impostor, playersById, hostSessionId } = roomState;
+  const isHost = hostSessionId === mySessionId;
+  const isParticipant = impostor.roundPlayerIds.includes(mySessionId);
+  const myCount = impostor.submittedCounts[mySessionId] ?? 0;
+  const myEntries = privateState?.myEntries ?? [];
+  const connectedRoundIds = impostor.roundPlayerIds.filter(
+    (id) => playersById[id]?.connected,
+  );
+  const readyCount = connectedRoundIds.filter(
+    (id) => (impostor.submittedCounts[id] ?? 0) >= 1,
+  ).length;
+
+  return (
     <div className="stack-lg">
-      <section className="card">
+      <Card>
         <div className="card-header">
           <div>
             <span className="section-eyebrow">Fase 1 · Palabras secretas</span>
@@ -75,52 +210,14 @@ export function ImpostorSubmissionScreen({
         </p>
 
         {isParticipant ? (
-          <form className="stack-md" onSubmit={handleSubmit} noValidate>
-            <div className="field">
-              <label className="field-label" htmlFor="secret-entry-input">
-                Tu palabra o frase ({myCount}/{MAX_ENTRIES_PER_PLAYER})
-              </label>
-              <div className="input-row">
-                <input
-                  id="secret-entry-input"
-                  className="input"
-                  type="text"
-                  placeholder="Ej. Aeropuerto, Pizza, Harry Potter…"
-                  maxLength={MAX_ENTRY_LENGTH}
-                  value={entryText}
-                  disabled={reachedMax}
-                  onChange={(event) => {
-                    setEntryText(event.target.value);
-                    if (localError) setLocalError(null);
-                  }}
-                />
-                <button
-                  type="submit"
-                  className="btn btn-primary"
-                  disabled={reachedMax || entryText.trim().length === 0}
-                >
-                  Enviar
-                </button>
-              </div>
-              {localError && <span className="field-error">{localError}</span>}
-              {myCount >= 1 && !reachedMax && (
-                <span className="field-helper text-success">
-                  ¡Ya cumpliste el mínimo! Puedes enviar más palabras mientras
-                  esperas a los demás.
-                </span>
-              )}
-              {reachedMax && (
-                <span className="field-helper">
-                  Ya enviaste el máximo de {MAX_ENTRIES_PER_PLAYER} palabras en
-                  esta ronda.
-                </span>
-              )}
-            </div>
-          </form>
+          <SubmissionEntryForm
+            myCount={myCount}
+            onSubmitEntry={onSubmitEntry}
+          />
         ) : (
-          <div className="banner banner-info">
+          <Banner variant="info">
             <span>No participas en esta ronda. Espera a la siguiente.</span>
-          </div>
+          </Banner>
         )}
 
         {myEntries.length > 0 && (
@@ -135,114 +232,15 @@ export function ImpostorSubmissionScreen({
             </div>
           </div>
         )}
-      </section>
+      </Card>
 
-      <section className="card">
-        <div className="card-header">
-          <h3 className="card-title">Estado de los jugadores</h3>
-          <span className="pill pill-muted">
-            {impostor.totalPoolEntries}{" "}
-            {impostor.totalPoolEntries === 1 ? "palabra" : "palabras"} en el pozo
-          </span>
-        </div>
-
-        <ul className="player-list">
-          {impostor.roundPlayerIds.map((id) => {
-            const player = playersById[id];
-            const count = impostor.submittedCounts[id] ?? 0;
-            const isReady = count >= 1;
-            const isConnected = player?.connected ?? false;
-            return (
-              <li
-                key={id}
-                className={`player-row${id === mySessionId ? " is-me" : ""}${
-                  !isConnected ? " is-disconnected" : ""
-                }`}
-              >
-                <div className="player-row-main">
-                  <span
-                    className={`status-dot${
-                      isConnected ? " is-online" : " is-offline"
-                    }`}
-                    aria-hidden="true"
-                  />
-                  <span className="player-name">
-                    {player?.name ?? "Jugador"}
-                  </span>
-                </div>
-                <div className="badge-row">
-                  {!isConnected ? (
-                    <span className="badge badge-danger">Desconectado</span>
-                  ) : isReady ? (
-                    <span className="badge badge-success">
-                      Listo ({count})
-                    </span>
-                  ) : (
-                    <span className="badge badge-amber">Pendiente</span>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-
-        <p className="muted-text text-center">
-          La ronda empezará automáticamente cuando todos los jugadores
-          conectados envíen al menos 1 palabra.
-        </p>
-      </section>
+      <SubmissionStatusCard roomState={roomState} mySessionId={mySessionId} />
 
       {isHost && (
-        <section className="card card-subtle">
-          <div className="card-header">
-            <h3 className="card-title">Categoría de respaldo</h3>
-            <span className="badge badge-amber">Anfitrión</span>
-          </div>
-          <div className="stack-sm">
-            <select
-              className="input select"
-              aria-label="Categoría predeterminada"
-              value={impostor.config.presetCategoryId}
-              onChange={(event) =>
-                onUpdateConfig({ presetCategoryId: event.target.value })
-              }
-            >
-              {impostor.categories.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.name} ({cat.entryCount} palabras)
-                </option>
-              ))}
-            </select>
-            <div className="segmented-control">
-              <button
-                type="button"
-                className={`segmented-btn${
-                  impostor.config.presetMode === "fallback" ? " is-active" : ""
-                }`}
-                onClick={() =>
-                  onUpdateConfig({ presetMode: "fallback" satisfies PresetMode })
-                }
-              >
-                Respaldo
-              </button>
-              <button
-                type="button"
-                className={`segmented-btn${
-                  impostor.config.presetMode === "complement"
-                    ? " is-active"
-                    : ""
-                }`}
-                onClick={() =>
-                  onUpdateConfig({
-                    presetMode: "complement" satisfies PresetMode,
-                  })
-                }
-              >
-                Complemento
-              </button>
-            </div>
-          </div>
-        </section>
+        <HostCategoryFallbackCard
+          roomState={roomState}
+          onUpdateConfig={onUpdateConfig}
+        />
       )}
     </div>
   );

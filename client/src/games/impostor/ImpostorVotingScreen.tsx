@@ -1,7 +1,16 @@
 import { useState } from "react";
+import { Banner } from "../../components/Banner.tsx";
+import { Button } from "../../components/Button.tsx";
+import { Card } from "../../components/Card.tsx";
+import {
+  PlayerList,
+  type PlayerListItem,
+} from "../../components/PlayerList.tsx";
+import { VoteTallyChips } from "../../components/VoteTallyChips.tsx";
 import type {
   ImpostorPrivateState,
   PartyRoomSnapshot,
+  PlayerSnapshot,
 } from "../../net/types.ts";
 import { ImpostorRoleCard } from "./ImpostorRoleCard.tsx";
 
@@ -12,14 +21,199 @@ interface ImpostorVotingScreenProps {
   onCastVote: (targetSessionId: string) => void;
 }
 
+function CandidateRow({
+  candidate,
+  isSelf,
+  isSelected,
+  isDisabled,
+  onSelect,
+}: {
+  candidate: PlayerSnapshot | undefined;
+  isSelf: boolean;
+  isSelected: boolean;
+  isDisabled: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={isSelected}
+      disabled={isDisabled}
+      className={`candidate-card${isSelected ? " is-selected" : ""}${
+        isSelf ? " is-self" : ""
+      }`}
+      onClick={() => {
+        if (!isDisabled) onSelect();
+      }}
+    >
+      <div className="candidate-main">
+        <span className="candidate-radio" aria-hidden="true" />
+        <span className="player-name">{candidate?.name ?? "Jugador"}</span>
+      </div>
+      <div className="badge-row">
+        {isSelf && (
+          <span className="badge badge-muted">Tú (no disponible)</span>
+        )}
+        {candidate && !candidate.connected && (
+          <span className="badge badge-danger">Desconectado</span>
+        )}
+      </div>
+    </button>
+  );
+}
+
+interface VotingBallotCardProps {
+  isRevote: boolean;
+  isActivePlayer: boolean;
+  hasVoted: boolean;
+  canVote: boolean;
+  votedCount: number;
+  eligibleCount: number;
+  candidateIds: string[];
+  playersById: Record<string, PlayerSnapshot>;
+  mySessionId: string;
+  onCastVote: (targetSessionId: string) => void;
+}
+
+function BallotStatusNotice({
+  isActivePlayer,
+  hasVoted,
+}: {
+  isActivePlayer: boolean;
+  hasVoted: boolean;
+}) {
+  if (!isActivePlayer) {
+    return (
+      <p className="muted-text">
+        No puedes votar en esta ronda. Esperando el resultado de los demás
+        jugadores…
+      </p>
+    );
+  }
+  if (hasVoted) {
+    return (
+      <Banner variant="success">
+        <span>
+          ¡Voto registrado! Esperando a que los demás terminen de votar…
+        </span>
+      </Banner>
+    );
+  }
+  return (
+    <p className="muted-text">
+      Elige a un jugador para expulsar. No puedes votarte a ti mismo.
+    </p>
+  );
+}
+
+function VotingBallotCard({
+  isRevote,
+  isActivePlayer,
+  hasVoted,
+  canVote,
+  votedCount,
+  eligibleCount,
+  candidateIds,
+  playersById,
+  mySessionId,
+  onCastVote,
+}: VotingBallotCardProps) {
+  const [selectedTarget, setSelectedTarget] = useState<string>("");
+
+  return (
+    <Card>
+      <div className="card-header">
+        <div>
+          <span className="section-eyebrow">
+            {isRevote ? "Desempate" : "Votación"}
+          </span>
+          <h2 className="card-title">¿Quién es el impostor?</h2>
+        </div>
+        <span className="pill pill-primary">
+          {votedCount}/{eligibleCount} votos
+        </span>
+      </div>
+
+      <BallotStatusNotice isActivePlayer={isActivePlayer} hasVoted={hasVoted} />
+
+      <div
+        className="candidate-list"
+        role="radiogroup"
+        aria-label="Candidatos a expulsar"
+      >
+        {candidateIds.map((candidateId) => (
+          <CandidateRow
+            key={candidateId}
+            candidate={playersById[candidateId]}
+            isSelf={candidateId === mySessionId}
+            isSelected={selectedTarget === candidateId}
+            isDisabled={!canVote || candidateId === mySessionId}
+            onSelect={() => setSelectedTarget(candidateId)}
+          />
+        ))}
+      </div>
+
+      {canVote && (
+        <Button
+          variant="danger"
+          size="lg"
+          block
+          disabled={!selectedTarget}
+          onClick={() => {
+            if (selectedTarget && selectedTarget !== mySessionId) {
+              onCastVote(selectedTarget);
+            }
+          }}
+        >
+          {selectedTarget
+            ? `Votar por ${playersById[selectedTarget]?.name ?? "jugador"}`
+            : "Selecciona un jugador"}
+        </Button>
+      )}
+    </Card>
+  );
+}
+
+function VotingProgressCard({
+  eligibleVoters,
+  playersById,
+  votedSet,
+}: {
+  eligibleVoters: string[];
+  playersById: Record<string, PlayerSnapshot>;
+  votedSet: Set<string>;
+}) {
+  const items: PlayerListItem[] = eligibleVoters.map((voterId) => {
+    const done = votedSet.has(voterId);
+    return {
+      id: voterId,
+      name: playersById[voterId]?.name ?? "Jugador",
+      badges: [
+        {
+          label: done ? "Ya votó" : "Votando…",
+          tone: done ? "success" : "amber",
+        },
+      ],
+    };
+  });
+
+  return (
+    <Card variant="subtle">
+      <div className="card-header">
+        <h3 className="card-title">Progreso de votación</h3>
+      </div>
+      <PlayerList items={items} />
+    </Card>
+  );
+}
+
 export function ImpostorVotingScreen({
   roomState,
   mySessionId,
   privateState,
   onCastVote,
 }: ImpostorVotingScreenProps) {
-  const [selectedTarget, setSelectedTarget] = useState<string>("");
-
   const { impostor, playersById } = roomState;
   const isRevote = impostor.subPhase === "revote";
   const ejectedSet = new Set(impostor.ejectedPlayerIds);
@@ -30,163 +224,55 @@ export function ImpostorVotingScreen({
     !ejectedSet.has(mySessionId);
   const hasVoted = votedSet.has(mySessionId);
 
-  const eligibleVoters = impostor.roundPlayerIds.filter((voterId) => {
-    if (ejectedSet.has(voterId)) return false;
-    if (!playersById[voterId]?.connected) return false;
-    return impostor.voteCandidateIds.some((candId) => candId !== voterId);
-  });
-
+  const eligibleVoters = impostor.roundPlayerIds.filter(
+    (voterId) =>
+      !ejectedSet.has(voterId) &&
+      Boolean(playersById[voterId]?.connected) &&
+      impostor.voteCandidateIds.some((candId) => candId !== voterId),
+  );
   const canVote =
     isActivePlayer &&
     !hasVoted &&
     impostor.voteCandidateIds.some((candId) => candId !== mySessionId);
-
   const votedEligibleCount = eligibleVoters.filter((id) =>
     votedSet.has(id),
   ).length;
-
-  const handleConfirmVote = () => {
-    if (!canVote || !selectedTarget || selectedTarget === mySessionId) {
-      return;
-    }
-    onCastVote(selectedTarget);
-  };
 
   return (
     <div className="stack-lg">
       <ImpostorRoleCard privateState={privateState} defaultHidden />
 
       {isRevote && (
-        <section className="card card-alert-warning" role="status">
+        <Card variant="warning" role="status">
           <div className="stack-xs">
             <strong>¡Empate! Segunda votación</strong>
             <p className="muted-text">
               Solo se vota entre los jugadores empatados. Si vuelven a empatar,
               nadie será expulsado y la partida continuará.
             </p>
-            {impostor.lastVoteOutcome.tallies.length > 0 && (
-              <div className="tally-inline">
-                {impostor.lastVoteOutcome.tallies.map((entry) => (
-                  <span key={entry.targetSessionId} className="chip chip-sm">
-                    {entry.targetName}: {entry.votes}{" "}
-                    {entry.votes === 1 ? "voto" : "votos"}
-                  </span>
-                ))}
-              </div>
-            )}
+            <VoteTallyChips tallies={impostor.lastVoteOutcome.tallies} />
           </div>
-        </section>
+        </Card>
       )}
 
-      <section className="card">
-        <div className="card-header">
-          <div>
-            <span className="section-eyebrow">
-              {isRevote ? "Desempate" : "Votación"}
-            </span>
-            <h2 className="card-title">¿Quién es el impostor?</h2>
-          </div>
-          <span className="pill pill-primary">
-            {votedEligibleCount}/{eligibleVoters.length} votos
-          </span>
-        </div>
+      <VotingBallotCard
+        isRevote={isRevote}
+        isActivePlayer={isActivePlayer}
+        hasVoted={hasVoted}
+        canVote={canVote}
+        votedCount={votedEligibleCount}
+        eligibleCount={eligibleVoters.length}
+        candidateIds={impostor.voteCandidateIds}
+        playersById={playersById}
+        mySessionId={mySessionId}
+        onCastVote={onCastVote}
+      />
 
-        {!isActivePlayer ? (
-          <p className="muted-text">
-            No puedes votar en esta ronda. Esperando el resultado de los demás
-            jugadores…
-          </p>
-        ) : hasVoted ? (
-          <div className="banner banner-success" role="status">
-            <span>
-              ¡Voto registrado! Esperando a que los demás terminen de votar…
-            </span>
-          </div>
-        ) : (
-          <p className="muted-text">
-            Elige a un jugador para expulsar. No puedes votarte a ti mismo.
-          </p>
-        )}
-
-        <div className="candidate-list" role="radiogroup" aria-label="Candidatos a expulsar">
-          {impostor.voteCandidateIds.map((candidateId) => {
-            const candidate = playersById[candidateId];
-            const isSelf = candidateId === mySessionId;
-            const isSelected = selectedTarget === candidateId;
-            const isDisabled = !canVote || isSelf;
-
-            return (
-              <button
-                key={candidateId}
-                type="button"
-                role="radio"
-                aria-checked={isSelected}
-                disabled={isDisabled}
-                className={`candidate-card${isSelected ? " is-selected" : ""}${
-                  isSelf ? " is-self" : ""
-                }`}
-                onClick={() => {
-                  if (!isDisabled) {
-                    setSelectedTarget(candidateId);
-                  }
-                }}
-              >
-                <div className="candidate-main">
-                  <span className="candidate-radio" aria-hidden="true" />
-                  <span className="player-name">
-                    {candidate?.name ?? "Jugador"}
-                  </span>
-                </div>
-                <div className="badge-row">
-                  {isSelf && (
-                    <span className="badge badge-muted">
-                      Tú (no disponible)
-                    </span>
-                  )}
-                  {candidate && !candidate.connected && (
-                    <span className="badge badge-danger">Desconectado</span>
-                  )}
-                </div>
-              </button>
-            );
-          })}
-        </div>
-
-        {canVote && (
-          <button
-            type="button"
-            className="btn btn-danger btn-lg btn-block"
-            disabled={!selectedTarget}
-            onClick={handleConfirmVote}
-          >
-            {selectedTarget
-              ? `Votar por ${playersById[selectedTarget]?.name ?? "jugador"}`
-              : "Selecciona un jugador"}
-          </button>
-        )}
-      </section>
-
-      <section className="card card-subtle">
-        <div className="card-header">
-          <h3 className="card-title">Progreso de votación</h3>
-        </div>
-        <ul className="player-list">
-          {eligibleVoters.map((voterId) => {
-            const voter = playersById[voterId];
-            const done = votedSet.has(voterId);
-            return (
-              <li key={voterId} className="player-row">
-                <span className="player-name">{voter?.name ?? "Jugador"}</span>
-                <span
-                  className={`badge ${done ? "badge-success" : "badge-amber"}`}
-                >
-                  {done ? "Ya votó" : "Votando…"}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+      <VotingProgressCard
+        eligibleVoters={eligibleVoters}
+        playersById={playersById}
+        votedSet={votedSet}
+      />
     </div>
   );
 }

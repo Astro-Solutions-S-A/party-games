@@ -1,9 +1,5 @@
 import { type Client, Room, ServerError, matchMaker } from "@colyseus/core";
-import {
-  GAME_CATALOG,
-  createGameModule,
-  getGameCatalogEntry,
-} from "../games/catalog.js";
+import { GAME_CATALOG, createGameModule } from "../games/catalog.js";
 import type { GameModule, GameRoomContext } from "../games/types.js";
 import {
   GameCatalogItem,
@@ -11,6 +7,7 @@ import {
   PlayerState,
   type RoomPhase,
 } from "../state/PartyRoomState.js";
+import { registerPartyMessageHandlers } from "./partyMessageHandlers.js";
 import {
   RoomCodeRegistry,
   generateUniqueRoomCode,
@@ -36,6 +33,27 @@ export interface PartyRoomAuth {
   name: string;
 }
 
+function buildInitialRoomState(roomCode: string): PartyRoomState {
+  const state = new PartyRoomState();
+  state.roomCode = roomCode;
+  state.phase = "lobby";
+  state.selectedGameId = "impostor";
+  state.roundNumber = 0;
+
+  for (const meta of GAME_CATALOG) {
+    const item = new GameCatalogItem();
+    item.id = meta.id;
+    item.name = meta.name;
+    item.description = meta.description;
+    item.enabled = meta.enabled;
+    item.badge = meta.badge;
+    item.minPlayers = meta.minPlayers;
+    state.games.push(item);
+  }
+
+  return state;
+}
+
 export class PartyRoom extends Room<{ state: PartyRoomState }> {
   maxClients = MAX_PLAYERS_PER_ROOM;
 
@@ -47,59 +65,13 @@ export class PartyRoom extends Room<{ state: PartyRoomState }> {
   private gameContext!: GameRoomContext;
 
   async onCreate(options: PartyRoomCreateOptions = {}): Promise<void> {
-    if (
-      typeof options.reconnectionGraceSeconds === "number" &&
-      Number.isFinite(options.reconnectionGraceSeconds) &&
-      options.reconnectionGraceSeconds > 0
-    ) {
-      this.reconnectionGraceSeconds = options.reconnectionGraceSeconds;
-    }
+    this.applyCreateOptions(options);
 
-    if (typeof options.random === "function") {
-      this.randomFn = options.random;
-    }
-
-    if (options.codeRegistry instanceof RoomCodeRegistry) {
-      this.codeRegistry = options.codeRegistry;
-    }
-
-    const code = await generateUniqueRoomCode(
-      async (candidate) => {
-        if (this.codeRegistry.has(candidate)) {
-          return true;
-        }
-        const driver = matchMaker.driver as
-          | { has?: (id: string) => boolean | Promise<boolean> }
-          | undefined;
-        if (driver && typeof driver.has === "function") {
-          return Boolean(await driver.has(candidate));
-        }
-        return false;
-      },
-      { random: this.randomFn },
-    );
-
+    const code = await this.allocateUniqueRoomCode();
     this.codeRegistry.reserve(code);
     this.roomId = code;
 
-    const state = new PartyRoomState();
-    state.roomCode = code;
-    state.phase = "lobby";
-    state.selectedGameId = "impostor";
-    state.roundNumber = 0;
-
-    for (const meta of GAME_CATALOG) {
-      const item = new GameCatalogItem();
-      item.id = meta.id;
-      item.name = meta.name;
-      item.description = meta.description;
-      item.enabled = meta.enabled;
-      item.badge = meta.badge;
-      item.minPlayers = meta.minPlayers;
-      state.games.push(item);
-    }
-
-    this.state = state;
+    this.state = buildInitialRoomState(code);
     this.gameContext = this.createGameContext();
     this.activeGame = createGameModule("impostor");
     this.activeGame.initialize(this.gameContext);
@@ -196,170 +168,58 @@ export class PartyRoom extends Room<{ state: PartyRoomState }> {
     }
   }
 
-  private registerMessageHandlers(): void {
-    this.onMessage("select_game", (client, message: { gameId?: unknown } = {}) => {
-      if (!this.isHost(client.sessionId)) {
-        this.sendErrorToClient(
-          client.sessionId,
-          "HOST_ONLY",
-          "Solo el anfitrión puede elegir el juego.",
-        );
-        return;
-      }
+  private applyCreateOptions(options: PartyRoomCreateOptions): void {
+    if (
+      typeof options.reconnectionGraceSeconds === "number" &&
+      Number.isFinite(options.reconnectionGraceSeconds) &&
+      options.reconnectionGraceSeconds > 0
+    ) {
+      this.reconnectionGraceSeconds = options.reconnectionGraceSeconds;
+    }
+    if (typeof options.random === "function") {
+      this.randomFn = options.random;
+    }
+    if (options.codeRegistry instanceof RoomCodeRegistry) {
+      this.codeRegistry = options.codeRegistry;
+    }
+  }
 
-      if (this.state.phase !== "lobby") {
-        this.sendErrorToClient(
-          client.sessionId,
-          "INVALID_PHASE",
-          "Solo puedes cambiar de juego en la sala de espera.",
-        );
-        return;
-      }
-
-      const gameId = typeof message?.gameId === "string" ? message.gameId : "";
-      const catalogEntry = getGameCatalogEntry(gameId);
-      if (!catalogEntry) {
-        this.sendErrorToClient(
-          client.sessionId,
-          "UNKNOWN_GAME",
-          "El juego seleccionado no existe.",
-        );
-        return;
-      }
-
-      if (!catalogEntry.enabled) {
-        this.sendErrorToClient(
-          client.sessionId,
-          "GAME_DISABLED",
-          "Este juego estará disponible próximamente.",
-        );
-        return;
-      }
-
-      this.state.selectedGameId = gameId;
-      if (this.activeGame.id !== gameId) {
-        this.activeGame = createGameModule(gameId);
-        this.activeGame.initialize(this.gameContext);
-      }
-    });
-
-    this.onMessage("start_game", (client) => {
-      if (!this.isHost(client.sessionId)) {
-        this.sendErrorToClient(
-          client.sessionId,
-          "HOST_ONLY",
-          "Solo el anfitrión puede comenzar la partida.",
-        );
-        return;
-      }
-
-      if (this.state.phase !== "lobby") {
-        this.sendErrorToClient(
-          client.sessionId,
-          "INVALID_PHASE",
-          "La partida ya fue iniciada.",
-        );
-        return;
-      }
-
-      const connectedCount = this.getConnectedPlayers().length;
-      if (connectedCount < this.activeGame.minPlayers) {
-        this.sendErrorToClient(
-          client.sessionId,
-          "MIN_PLAYERS_REQUIRED",
-          `Se necesitan al menos ${this.activeGame.minPlayers} jugadores conectados para empezar.`,
-        );
-        return;
-      }
-
-      this.activeGame.enterConfig(this.gameContext);
-    });
-
-    this.onMessage("return_to_lobby", (client) => {
-      if (!this.isHost(client.sessionId)) {
-        this.sendErrorToClient(
-          client.sessionId,
-          "HOST_ONLY",
-          "Solo el anfitrión puede volver a la sala de espera.",
-        );
-        return;
-      }
-
-      this.activeGame.resetToLobby(this.gameContext);
-    });
-
-    this.onMessage("new_round", (client) => {
-      if (!this.isHost(client.sessionId)) {
-        this.sendErrorToClient(
-          client.sessionId,
-          "HOST_ONLY",
-          "Solo el anfitrión puede iniciar una nueva ronda.",
-        );
-        return;
-      }
-
-      if (this.state.phase !== "results") {
-        this.sendErrorToClient(
-          client.sessionId,
-          "INVALID_PHASE",
-          "Solo puedes iniciar una nueva ronda desde la pantalla de resultados.",
-        );
-        return;
-      }
-
-      this.activeGame.startRound(this.gameContext);
-    });
-
-    this.onMessage("open_config", (client) => {
-      if (!this.isHost(client.sessionId)) {
-        this.sendErrorToClient(
-          client.sessionId,
-          "HOST_ONLY",
-          "Solo el anfitrión puede abrir la configuración.",
-        );
-        return;
-      }
-
-      if (this.state.phase !== "results") {
-        this.sendErrorToClient(
-          client.sessionId,
-          "INVALID_PHASE",
-          "Solo puedes cambiar la configuración al terminar una ronda.",
-        );
-        return;
-      }
-
-      this.activeGame.enterConfig(this.gameContext);
-    });
-
-    this.onMessage("request_private_state", (client) => {
-      this.activeGame.syncPrivateStateForPlayer(this.gameContext, client.sessionId);
-    });
-
-    this.onMessage(
-      "game_action",
-      (client, message: { action?: unknown; payload?: unknown } = {}) => {
-        const action = typeof message?.action === "string" ? message.action : "";
-        const payload =
-          message?.payload && typeof message.payload === "object" && !Array.isArray(message.payload)
-            ? (message.payload as Record<string, unknown>)
-            : {};
-
-        if (!action) {
-          this.sendErrorToClient(
-            client.sessionId,
-            "INVALID_ACTION",
-            "Acción de juego inválida.",
-          );
-          return;
+  private allocateUniqueRoomCode(): Promise<string> {
+    return generateUniqueRoomCode(
+      async (candidate) => {
+        if (this.codeRegistry.has(candidate)) {
+          return true;
         }
+        const driver = matchMaker.driver as
+          | { has?: (id: string) => boolean | Promise<boolean> }
+          | undefined;
+        if (driver && typeof driver.has === "function") {
+          return Boolean(await driver.has(candidate));
+        }
+        return false;
+      },
+      { random: this.randomFn },
+    );
+  }
 
-        this.activeGame.handleAction(
-          this.gameContext,
-          client.sessionId,
-          action,
-          payload,
-        );
+  private registerMessageHandlers(): void {
+    registerPartyMessageHandlers(
+      {
+        onMessage: (type, cb) => {
+          this.onMessage(type, cb);
+        },
+      },
+      {
+        state: this.state,
+        gameContext: this.gameContext,
+        getActiveGame: () => this.activeGame,
+        setActiveGame: (game) => {
+          this.activeGame = game;
+        },
+        isHost: (sessionId) => this.isHost(sessionId),
+        getConnectedPlayers: () => this.getConnectedPlayers(),
+        sendError: (sessionId, code, message) =>
+          this.sendErrorToClient(sessionId, code, message),
       },
     );
   }

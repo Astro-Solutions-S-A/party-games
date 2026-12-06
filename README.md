@@ -71,6 +71,16 @@ Las pruebas unitarias del servidor (`vitest`) cubren:
 - Regla de mayoría de jugadores conectados para abrir votación.
 - Reconexión conservando asiento y puntaje dentro del periodo de gracia y liberación al expirar.
 
+### Verificación automática de layout móvil (`360×640`)
+
+Después de compilar cliente y servidor (`cd client && npm run build && cd ../server && npm run build`), ejecuta el recorrido automatizado con Playwright para validar consistencia de márgenes (`--page-gutter`), ausencia de desbordamiento horizontal y ajuste del encabezado en `360×640` a lo largo de todas las pantallas (`home`, `lobby`, `config`, `submission`, `turns` con confirmación de salida, `voting`, `revote`, `impostor_guess` y `results`):
+
+```bash
+cd client && npm run check:layout
+```
+
+El script guarda una captura PNG por pantalla en `layout-artifacts/` (ignorado por Git). Puedes usar un servidor ya levantado definiendo `LAYOUT_CHECK_URL=http://localhost:2567`, o indicar un ejecutable de Chromium distinto con `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
+
 ## Verificación manual: partida completa de Impostor con 3 pestañas
 
 Con el servidor y el cliente corriendo (en desarrollo `http://localhost:5173`, o en producción `http://localhost:2567`), abre **3 pestañas o ventanas** del navegador (puedes usar modo responsivo a `360px` de ancho en DevTools):

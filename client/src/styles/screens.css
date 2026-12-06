@@ -1,0 +1,182 @@
+/* Home hero */
+.hero {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+}
+
+.hero-badge {
+  display: inline-block;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--primary-text);
+  background: var(--primary-soft);
+  border: 1px solid rgba(108, 99, 255, 0.35);
+}
+
+.hero-title {
+  font-size: var(--text-3xl);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.hero-subtitle {
+  color: var(--text-muted);
+  font-size: var(--text-base);
+  max-width: 38ch;
+}
+
+.hint-list {
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: var(--text-base);
+}
+
+/* Lobby room code & catalog */
+.room-code-hero {
+  align-items: center;
+  text-align: center;
+  background: linear-gradient(
+    180deg,
+    rgba(108, 99, 255, 0.16),
+    var(--bg-elevated)
+  );
+  border-color: rgba(108, 99, 255, 0.38);
+}
+
+.room-code-big {
+  font-family: var(--font-mono);
+  font-size: var(--text-code);
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  padding-left: 0.24em;
+  line-height: 1.1;
+  color: #fff;
+}
+
+.game-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.game-card {
+  width: 100%;
+  text-align: left;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.game-card.is-selected {
+  border-color: var(--primary);
+  background: rgba(108, 99, 255, 0.14);
+}
+
+.game-card.is-disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
+
+.game-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.game-card-name {
+  font-size: var(--text-md);
+}
+
+.game-card-desc {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.game-card-meta {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--primary-text);
+}
+
+/* Scoreboard */
+.scoreboard-list {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.scoreboard-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 10px var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+}
+
+.scoreboard-row.is-me {
+  border-color: rgba(108, 99, 255, 0.45);
+}
+
+.scoreboard-row.is-disconnected {
+  opacity: 0.65;
+}
+
+.scoreboard-rank {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--text-muted);
+  min-width: 28px;
+}
+
+.scoreboard-player {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: 1;
+  min-width: 0;
+}
+
+.scoreboard-player .badge-row {
+  justify-content: flex-start;
+}
+
+.scoreboard-points {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.points-delta {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 800;
+  color: var(--success);
+}
+
+.points-total {
+  font-family: var(--font-mono);
+  font-weight: 700;
+}

@@ -1,3 +1,4 @@
+import { Card } from "../../components/Card.tsx";
 import type {
   ImpostorPrivateState,
   PartyRoomSnapshot,
@@ -19,40 +20,13 @@ interface ImpostorGameViewProps {
   onReturnToLobby: () => void;
 }
 
-export function ImpostorGameView({
-  roomState,
-  mySessionId,
-  privateState,
-  onSendGameAction,
-  onNewRound,
-  onOpenConfig,
-  onReturnToLobby,
-}: ImpostorGameViewProps) {
-  const { phase, impostor } = roomState;
-
-  if (phase === "config") {
-    return (
-      <ImpostorConfigScreen
-        roomState={roomState}
-        mySessionId={mySessionId}
-        onUpdateConfig={(patch) => onSendGameAction("update_config", patch)}
-        onStartRound={() => onSendGameAction("start_round")}
-        onReturnToLobby={onReturnToLobby}
-      />
-    );
-  }
-
-  if (phase === "results" || impostor.subPhase === "results") {
-    return (
-      <ImpostorResultsScreen
-        roomState={roomState}
-        mySessionId={mySessionId}
-        onNewRound={onNewRound}
-        onOpenConfig={onOpenConfig}
-        onReturnToLobby={onReturnToLobby}
-      />
-    );
-  }
+function renderRoundSubPhase(
+  roomState: PartyRoomSnapshot,
+  mySessionId: string,
+  privateState: ImpostorPrivateState | null,
+  onSendGameAction: (action: string, payload?: Record<string, unknown>) => void,
+) {
+  const { impostor } = roomState;
 
   switch (impostor.subPhase) {
     case "submission":
@@ -65,7 +39,6 @@ export function ImpostorGameView({
           onUpdateConfig={(patch) => onSendGameAction("update_config", patch)}
         />
       );
-
     case "turns":
       return (
         <ImpostorTurnsScreen
@@ -78,7 +51,6 @@ export function ImpostorGameView({
           }
         />
       );
-
     case "voting":
     case "revote":
       return (
@@ -92,7 +64,6 @@ export function ImpostorGameView({
           }
         />
       );
-
     case "impostor_guess":
       return (
         <ImpostorGuessScreen
@@ -103,15 +74,55 @@ export function ImpostorGameView({
           onSkipGuess={() => onSendGameAction("skip_guess")}
         />
       );
-
     default:
       return (
-        <section className="card text-center">
+        <Card className="text-center">
           <div className="waiting-box">
             <span className="spinner" aria-hidden="true" />
             <p className="muted-text">Preparando la partida…</p>
           </div>
-        </section>
+        </Card>
       );
   }
+}
+
+export function ImpostorGameView({
+  roomState,
+  mySessionId,
+  privateState,
+  onSendGameAction,
+  onNewRound,
+  onOpenConfig,
+  onReturnToLobby,
+}: ImpostorGameViewProps) {
+  if (roomState.phase === "config") {
+    return (
+      <ImpostorConfigScreen
+        roomState={roomState}
+        mySessionId={mySessionId}
+        onUpdateConfig={(patch) => onSendGameAction("update_config", patch)}
+        onStartRound={() => onSendGameAction("start_round")}
+        onReturnToLobby={onReturnToLobby}
+      />
+    );
+  }
+
+  if (roomState.phase === "results" || roomState.impostor.subPhase === "results") {
+    return (
+      <ImpostorResultsScreen
+        roomState={roomState}
+        mySessionId={mySessionId}
+        onNewRound={onNewRound}
+        onOpenConfig={onOpenConfig}
+        onReturnToLobby={onReturnToLobby}
+      />
+    );
+  }
+
+  return renderRoundSubPhase(
+    roomState,
+    mySessionId,
+    privateState,
+    onSendGameAction,
+  );
 }

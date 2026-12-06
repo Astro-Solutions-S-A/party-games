@@ -1,174 +1,183 @@
-import { useEffect } from "react";
-import "./App.css";
+import { useEffect, useState } from "react";
+import { AppShell } from "./components/AppShell.tsx";
+import { Banner } from "./components/Banner.tsx";
+import { Button } from "./components/Button.tsx";
+import { Card } from "./components/Card.tsx";
+import { MessageBanners } from "./components/MessageBanners.tsx";
 import { ImpostorGameView } from "./games/impostor/ImpostorGameView.tsx";
-import { usePartyRoom } from "./net/partyClient.ts";
+import { usePartyRoom, type UsePartyRoomResult } from "./net/partyClient.ts";
 import { HomeScreen } from "./screens/HomeScreen.tsx";
 import { LobbyScreen } from "./screens/LobbyScreen.tsx";
 import { RoomHeader } from "./screens/RoomHeader.tsx";
+import { Scoreboard } from "./screens/Scoreboard.tsx";
 
-export default function App() {
-  const {
-    connectionStatus,
-    roomState,
-    sessionId,
-    privateState,
-    errorMessage,
-    infoMessage,
-    bootstrappingReconnect,
-    createRoom,
-    joinRoom,
-    leaveRoom,
-    selectGame,
-    startGame,
-    returnToLobby,
-    newRound,
-    openConfig,
-    sendGameAction,
-    clearError,
-    clearInfo,
-  } = usePartyRoom();
-
-  useEffect(() => {
-    if (!infoMessage) {
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      clearInfo();
-    }, 4500);
-    return () => window.clearTimeout(timer);
-  }, [infoMessage, clearInfo]);
-
-  if (bootstrappingReconnect) {
-    return (
-      <main className="app-container center-screen">
-        <section className="card text-center">
-          <div className="waiting-box">
-            <span className="spinner" aria-hidden="true" />
-            <h1 className="card-title">Reconectando a tu sala…</h1>
-            <p className="muted-text">
-              Recuperando tu asiento y puntaje de la sesión anterior.
-            </p>
-          </div>
-        </section>
-      </main>
-    );
-  }
-
-  if (!roomState) {
-    return (
-      <HomeScreen
-        isConnecting={
-          connectionStatus === "connecting" ||
-          connectionStatus === "reconnecting"
-        }
-        errorMessage={errorMessage}
-        infoMessage={infoMessage}
-        onCreateRoom={createRoom}
-        onJoinRoom={joinRoom}
-        onClearError={clearError}
-        onClearInfo={clearInfo}
-      />
-    );
-  }
-
-  const activePrivateState =
-    privateState && privateState.roundNumber === roomState.roundNumber
-      ? privateState
-      : null;
-
-  const renderGameBody = () => {
-    if (roomState.phase === "lobby") {
-      return (
-        <LobbyScreen
-          roomState={roomState}
-          mySessionId={sessionId}
-          onSelectGame={selectGame}
-          onStartGame={startGame}
-        />
-      );
-    }
-
-    switch (roomState.selectedGameId) {
-      case "impostor":
-        return (
-          <ImpostorGameView
-            roomState={roomState}
-            mySessionId={sessionId}
-            privateState={activePrivateState}
-            onSendGameAction={sendGameAction}
-            onNewRound={newRound}
-            onOpenConfig={openConfig}
-            onReturnToLobby={returnToLobby}
-          />
-        );
-      default:
-        return (
-          <section className="card text-center">
-            <h2 className="card-title">Juego no disponible</h2>
-            <p className="muted-text">
-              El juego seleccionado aún no está habilitado.
-            </p>
-            {roomState.hostSessionId === sessionId && (
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={returnToLobby}
-              >
-                Volver a la sala
-              </button>
-            )}
-          </section>
-        );
-    }
-  };
-
+function BootstrappingCard() {
   return (
-    <div className="app-shell">
-      <RoomHeader
+    <Card className="text-center">
+      <div className="waiting-box">
+        <span className="spinner" aria-hidden="true" />
+        <h1 className="card-title">Reconectando a tu sala…</h1>
+        <p className="muted-text">
+          Recuperando tu asiento y puntaje de la sesión anterior.
+        </p>
+      </div>
+    </Card>
+  );
+}
+
+function UnavailableGameCard({
+  isHost,
+  onReturnToLobby,
+}: {
+  isHost: boolean;
+  onReturnToLobby: () => void;
+}) {
+  return (
+    <Card className="text-center">
+      <h2 className="card-title">Juego no disponible</h2>
+      <p className="muted-text">
+        El juego seleccionado aún no está habilitado.
+      </p>
+      {isHost && (
+        <Button onClick={onReturnToLobby}>Volver a la sala</Button>
+      )}
+    </Card>
+  );
+}
+
+function ActiveRoomBody({ party }: { party: UsePartyRoomResult }) {
+  const { roomState, sessionId, privateState } = party;
+  if (!roomState) return null;
+
+  if (roomState.phase === "lobby") {
+    return (
+      <LobbyScreen
         roomState={roomState}
         mySessionId={sessionId}
-        connectionStatus={connectionStatus}
-        onLeave={() => {
-          void leaveRoom();
-        }}
+        onSelectGame={party.selectGame}
+        onStartGame={party.startGame}
       />
+    );
+  }
 
-      <main className="app-container room-content">
-        {infoMessage && (
-          <div className="banner banner-info" role="status">
-            <span>{infoMessage}</span>
-            <button
-              type="button"
-              className="banner-close"
-              onClick={clearInfo}
-              aria-label="Cerrar aviso"
-            >
-              ×
-            </button>
-          </div>
-        )}
+  if (roomState.selectedGameId === "impostor") {
+    const activePrivateState =
+      privateState && privateState.roundNumber === roomState.roundNumber
+        ? privateState
+        : null;
+    return (
+      <ImpostorGameView
+        roomState={roomState}
+        mySessionId={sessionId}
+        privateState={activePrivateState}
+        onSendGameAction={party.sendGameAction}
+        onNewRound={party.newRound}
+        onOpenConfig={party.openConfig}
+        onReturnToLobby={party.returnToLobby}
+      />
+    );
+  }
 
-        {errorMessage && (
-          <div className="banner banner-danger" role="alert">
-            <span>{errorMessage}</span>
-            <button
-              type="button"
-              className="banner-close"
-              onClick={clearError}
-              aria-label="Cerrar error"
-            >
-              ×
-            </button>
-          </div>
-        )}
+  return (
+    <UnavailableGameCard
+      isHost={roomState.hostSessionId === sessionId}
+      onReturnToLobby={party.returnToLobby}
+    />
+  );
+}
 
-        <div
-          key={`${roomState.phase}-${roomState.impostor.subPhase}`}
-          className="screen-transition"
-        >
-          {renderGameBody()}
-        </div>
-      </main>
-    </div>
+function RoomTopSlot({
+  party,
+  showScoreboard,
+}: {
+  party: UsePartyRoomResult;
+  showScoreboard: boolean;
+}) {
+  const { roomState } = party;
+  if (!roomState) return null;
+
+  return (
+    <>
+      {party.connectionStatus === "reconnecting" && (
+        <Banner variant="warning" ariaLive="polite">
+          <span className="spinner spinner-sm" aria-hidden="true" />
+          <span>Conexión perdida. Reconectando con la sala…</span>
+        </Banner>
+      )}
+      {showScoreboard && (
+        <Scoreboard
+          players={roomState.players}
+          hostSessionId={roomState.hostSessionId}
+          mySessionId={party.sessionId}
+          title="Puntajes de la sala"
+        />
+      )}
+      <MessageBanners
+        infoMessage={party.infoMessage}
+        errorMessage={party.errorMessage}
+        onClearInfo={party.clearInfo}
+        onClearError={party.clearError}
+      />
+    </>
+  );
+}
+
+export default function App() {
+  const party = usePartyRoom();
+  const [showScoreboard, setShowScoreboard] = useState(false);
+
+  useEffect(() => {
+    if (!party.infoMessage) return;
+    const timer = window.setTimeout(party.clearInfo, 4500);
+    return () => window.clearTimeout(timer);
+  }, [party.infoMessage, party.clearInfo]);
+
+  if (party.bootstrappingReconnect) {
+    return (
+      <AppShell centered>
+        <BootstrappingCard />
+      </AppShell>
+    );
+  }
+
+  if (!party.roomState) {
+    return (
+      <AppShell>
+        <HomeScreen
+          isConnecting={
+            party.connectionStatus === "connecting" ||
+            party.connectionStatus === "reconnecting"
+          }
+          errorMessage={party.errorMessage}
+          infoMessage={party.infoMessage}
+          onCreateRoom={party.createRoom}
+          onJoinRoom={party.joinRoom}
+          onClearError={party.clearError}
+          onClearInfo={party.clearInfo}
+        />
+      </AppShell>
+    );
+  }
+
+  const { roomState } = party;
+
+  return (
+    <AppShell
+      header={
+        <RoomHeader
+          roomState={roomState}
+          showScoreboard={showScoreboard}
+          onToggleScoreboard={() => setShowScoreboard((prev) => !prev)}
+          onLeave={() => {
+            setShowScoreboard(false);
+            void party.leaveRoom();
+          }}
+        />
+      }
+      topSlot={<RoomTopSlot party={party} showScoreboard={showScoreboard} />}
+      screenKey={`${roomState.phase}-${roomState.impostor.subPhase}`}
+    >
+      <ActiveRoomBody party={party} />
+    </AppShell>
   );
 }

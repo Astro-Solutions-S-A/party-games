@@ -1,3 +1,4 @@
+import { Card } from "../components/Card.tsx";
 import type { PlayerSnapshot } from "../net/types.ts";
 
 interface ScoreboardProps {
@@ -15,15 +16,12 @@ export function Scoreboard({
   awardedPoints,
   title = "Marcador",
 }: ScoreboardProps) {
-  const sorted = [...players].sort((a, b) => {
-    if (b.score !== a.score) {
-      return b.score - a.score;
-    }
-    return a.joinOrder - b.joinOrder;
-  });
+  const sorted = [...players].sort((a, b) =>
+    b.score !== a.score ? b.score - a.score : a.joinOrder - b.joinOrder,
+  );
 
   return (
-    <section className="card" aria-label={title}>
+    <Card aria-label={title}>
       <div className="card-header">
         <h3 className="card-title">{title}</h3>
         <span className="pill pill-muted">
@@ -51,7 +49,9 @@ export function Scoreboard({
                   <span className="player-name">{player.name}</span>
                   <div className="badge-row">
                     {isMe && <span className="badge badge-primary">Tú</span>}
-                    {isHost && <span className="badge badge-amber">Anfitrión</span>}
+                    {isHost && (
+                      <span className="badge badge-amber">Anfitrión</span>
+                    )}
                     {!player.connected && (
                       <span className="badge badge-danger">Desconectado</span>
                     )}
@@ -66,6 +66,6 @@ export function Scoreboard({
           })}
         </ol>
       )}
-    </section>
+    </Card>
   );
 }

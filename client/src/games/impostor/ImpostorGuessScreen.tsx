@@ -1,4 +1,7 @@
 import { useState, type FormEvent } from "react";
+import { Button } from "../../components/Button.tsx";
+import { Card } from "../../components/Card.tsx";
+import { VoteTallyChips } from "../../components/VoteTallyChips.tsx";
 import type {
   ImpostorPrivateState,
   PartyRoomSnapshot,
@@ -12,21 +15,15 @@ interface ImpostorGuessScreenProps {
   onSkipGuess: () => void;
 }
 
-export function ImpostorGuessScreen({
-  roomState,
-  mySessionId,
-  privateState,
+function ImpostorGuessFormCard({
   onGuessSecret,
   onSkipGuess,
-}: ImpostorGuessScreenProps) {
+}: {
+  onGuessSecret: (guess: string) => void;
+  onSkipGuess: () => void;
+}) {
   const [guess, setGuess] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
-
-  const { impostor } = roomState;
-  const { lastVoteOutcome, config } = impostor;
-  const isImpostor =
-    privateState?.role === "impostor" ||
-    lastVoteOutcome.ejectedSessionId === mySessionId;
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -40,8 +37,70 @@ export function ImpostorGuessScreen({
   };
 
   return (
+    <Card>
+      <div className="card-header">
+        <h3 className="card-title">Tu última oportunidad</h3>
+        <span className="badge badge-danger">1 intento</span>
+      </div>
+      <p className="muted-text">
+        Escribe cuál crees que era el secreto de la ronda. Si aciertas, robas
+        los puntos de la ronda.
+      </p>
+
+      <form className="stack-md" onSubmit={handleSubmit} noValidate>
+        <div className="field">
+          <label className="field-label" htmlFor="impostor-guess-input">
+            ¿Cuál era el secreto?
+          </label>
+          <input
+            id="impostor-guess-input"
+            className="input"
+            type="text"
+            placeholder="Escribe tu intento…"
+            maxLength={80}
+            value={guess}
+            onChange={(event) => {
+              setGuess(event.target.value);
+              if (localError) setLocalError(null);
+            }}
+            autoFocus
+          />
+          {localError && <span className="field-error">{localError}</span>}
+        </div>
+
+        <div className="stack-sm">
+          <Button
+            type="submit"
+            size="lg"
+            block
+            disabled={guess.trim().length === 0}
+          >
+            Intentar adivinar
+          </Button>
+          <Button variant="ghost" block onClick={onSkipGuess}>
+            No lo sé · Rendirse
+          </Button>
+        </div>
+      </form>
+    </Card>
+  );
+}
+
+export function ImpostorGuessScreen({
+  roomState,
+  mySessionId,
+  privateState,
+  onGuessSecret,
+  onSkipGuess,
+}: ImpostorGuessScreenProps) {
+  const { lastVoteOutcome, config } = roomState.impostor;
+  const isImpostor =
+    privateState?.role === "impostor" ||
+    lastVoteOutcome.ejectedSessionId === mySessionId;
+
+  return (
     <div className="stack-lg">
-      <section className="card card-alert-impostor">
+      <Card variant="impostor">
         <span className="section-eyebrow">¡Impostor descubierto!</span>
         <h2 className="reveal-title">
           {lastVoteOutcome.ejectedName || "El impostor"} era el IMPOSTOR
@@ -50,71 +109,16 @@ export function ImpostorGuessScreen({
           Tiene una última oportunidad: si adivina el secreto exacto, roba{" "}
           <strong>{config.pointsImpostorSteal} puntos</strong>.
         </p>
-
-        {lastVoteOutcome.tallies.length > 0 && (
-          <div className="tally-inline">
-            {lastVoteOutcome.tallies.map((entry) => (
-              <span key={entry.targetSessionId} className="chip chip-sm">
-                {entry.targetName}: {entry.votes}{" "}
-                {entry.votes === 1 ? "voto" : "votos"}
-              </span>
-            ))}
-          </div>
-        )}
-      </section>
+        <VoteTallyChips tallies={lastVoteOutcome.tallies} />
+      </Card>
 
       {isImpostor ? (
-        <section className="card">
-          <div className="card-header">
-            <h3 className="card-title">Tu última oportunidad</h3>
-            <span className="badge badge-danger">1 intento</span>
-          </div>
-          <p className="muted-text">
-            Escribe cuál crees que era el secreto de la ronda. Si aciertas,
-            robas los puntos de la ronda.
-          </p>
-
-          <form className="stack-md" onSubmit={handleSubmit} noValidate>
-            <div className="field">
-              <label className="field-label" htmlFor="impostor-guess-input">
-                ¿Cuál era el secreto?
-              </label>
-              <input
-                id="impostor-guess-input"
-                className="input"
-                type="text"
-                placeholder="Escribe tu intento…"
-                maxLength={80}
-                value={guess}
-                onChange={(event) => {
-                  setGuess(event.target.value);
-                  if (localError) setLocalError(null);
-                }}
-                autoFocus
-              />
-              {localError && <span className="field-error">{localError}</span>}
-            </div>
-
-            <div className="stack-sm">
-              <button
-                type="submit"
-                className="btn btn-primary btn-lg btn-block"
-                disabled={guess.trim().length === 0}
-              >
-                Intentar adivinar
-              </button>
-              <button
-                type="button"
-                className="btn btn-ghost btn-block"
-                onClick={onSkipGuess}
-              >
-                No lo sé · Rendirse
-              </button>
-            </div>
-          </form>
-        </section>
+        <ImpostorGuessFormCard
+          onGuessSecret={onGuessSecret}
+          onSkipGuess={onSkipGuess}
+        />
       ) : (
-        <section className="card text-center">
+        <Card className="text-center">
           <div className="waiting-box">
             <span className="spinner" aria-hidden="true" />
             <h3 className="card-title">
@@ -130,7 +134,7 @@ export function ImpostorGuessScreen({
               </div>
             )}
           </div>
-        </section>
+        </Card>
       )}
     </div>
   );

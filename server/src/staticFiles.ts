@@ -26,6 +26,76 @@ export type HttpMiddleware = (
   next: () => void,
 ) => void;
 
+type ResolvedStaticTarget =
+  | { status: "ok"; filePath: string }
+  | { status: "forbidden" }
+  | { status: "not_found" };
+
+function decodeRequestPathname(rawUrl: string): string | null {
+  try {
+    return decodeURIComponent(rawUrl.split("?")[0] || "/");
+  } catch {
+    return null;
+  }
+}
+
+function isPassthroughRoute(pathname: string): boolean {
+  return pathname.startsWith("/matchmake") || pathname.startsWith("/api");
+}
+
+function resolveStaticTarget(
+  resolvedRoot: string,
+  indexHtmlPath: string,
+  pathname: string,
+): ResolvedStaticTarget {
+  const relativePath = pathname === "/" ? "index.html" : pathname.replace(/^\/+/, "");
+  const candidatePath = path.resolve(resolvedRoot, relativePath);
+
+  if (
+    candidatePath !== resolvedRoot &&
+    !candidatePath.startsWith(resolvedRoot + path.sep)
+  ) {
+    return { status: "forbidden" };
+  }
+
+  if (fs.existsSync(candidatePath) && fs.statSync(candidatePath).isFile()) {
+    return { status: "ok", filePath: candidatePath };
+  }
+  if (!path.extname(pathname)) {
+    return { status: "ok", filePath: indexHtmlPath };
+  }
+  return { status: "not_found" };
+}
+
+function writeResponseHeaders(
+  res: ServerResponse,
+  filePath: string,
+  indexHtmlPath: string,
+  pathname: string,
+): void {
+  const ext = path.extname(filePath).toLowerCase();
+  const contentType = MIME_TYPES[ext] ?? "application/octet-stream";
+  res.setHeader("Content-Type", contentType);
+  if (filePath === indexHtmlPath) {
+    res.setHeader("Cache-Control", "no-cache");
+  } else if (pathname.startsWith("/assets/")) {
+    res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+  }
+}
+
+function streamStaticFile(res: ServerResponse, filePath: string): void {
+  const stream = fs.createReadStream(filePath);
+  stream.on("error", () => {
+    if (!res.headersSent) {
+      res.statusCode = 500;
+      res.end("Internal Server Error");
+    } else {
+      res.destroy();
+    }
+  });
+  stream.pipe(res);
+}
+
 /**
  * Serves built frontend static assets from `distDir` with SPA fallback to index.html,
  * while passing Colyseus matchmaking and API routes through untouched.
@@ -41,77 +111,37 @@ export function createStaticClientMiddleware(distDir: string): HttpMiddleware {
       return;
     }
 
-    const rawUrl = req.url ?? "/";
-    let pathname: string;
-    try {
-      pathname = decodeURIComponent(rawUrl.split("?")[0] || "/");
-    } catch {
+    const pathname = decodeRequestPathname(req.url ?? "/");
+    if (pathname === null) {
       res.statusCode = 400;
       res.end("Bad Request");
       return;
     }
 
-    if (pathname.startsWith("/matchmake") || pathname.startsWith("/api")) {
+    if (isPassthroughRoute(pathname) || !fs.existsSync(indexHtmlPath)) {
       next();
       return;
     }
 
-    if (!fs.existsSync(indexHtmlPath)) {
-      next();
-      return;
-    }
-
-    const relativePath = pathname === "/" ? "index.html" : pathname.replace(/^\/+/, "");
-    const candidatePath = path.resolve(resolvedRoot, relativePath);
-
-    // Prevent directory traversal outside `resolvedRoot`.
-    if (
-      candidatePath !== resolvedRoot &&
-      !candidatePath.startsWith(resolvedRoot + path.sep)
-    ) {
+    const resolved = resolveStaticTarget(resolvedRoot, indexHtmlPath, pathname);
+    if (resolved.status === "forbidden") {
       res.statusCode = 403;
       res.end("Forbidden");
       return;
     }
-
-    let fileToServe: string | null = null;
-    if (fs.existsSync(candidatePath) && fs.statSync(candidatePath).isFile()) {
-      fileToServe = candidatePath;
-    } else if (!path.extname(pathname)) {
-      // SPA client-side route fallback
-      fileToServe = indexHtmlPath;
-    }
-
-    if (!fileToServe) {
+    if (resolved.status === "not_found") {
       res.statusCode = 404;
       res.end("Not Found");
       return;
     }
 
-    const ext = path.extname(fileToServe).toLowerCase();
-    const contentType = MIME_TYPES[ext] ?? "application/octet-stream";
-    res.setHeader("Content-Type", contentType);
-    if (fileToServe === indexHtmlPath) {
-      res.setHeader("Cache-Control", "no-cache");
-    } else if (pathname.startsWith("/assets/")) {
-      res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
-    }
-
+    writeResponseHeaders(res, resolved.filePath, indexHtmlPath, pathname);
     if (method === "HEAD") {
       res.statusCode = 200;
       res.end();
       return;
     }
 
-    const stream = fs.createReadStream(fileToServe);
-    stream.on("error", () => {
-      if (!res.headersSent) {
-        res.statusCode = 500;
-        res.end("Internal Server Error");
-      } else {
-        res.destroy();
-      }
-    });
-    stream.pipe(res);
+    streamStaticFile(res, resolved.filePath);
   };
 }

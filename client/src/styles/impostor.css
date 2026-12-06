@@ -1,0 +1,208 @@
+/* Role & Secret card */
+.role-card-crew {
+  border-color: rgba(16, 185, 129, 0.45);
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.14), var(--bg-elevated));
+}
+
+.role-card-impostor {
+  border-color: rgba(239, 68, 68, 0.5);
+  background: linear-gradient(180deg, rgba(239, 68, 68, 0.16), var(--bg-elevated));
+}
+
+.role-card-hidden {
+  border-style: dashed;
+}
+
+.role-headline {
+  font-size: var(--text-xl);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.role-headline-crew {
+  color: var(--success-text);
+}
+
+.role-headline-impostor {
+  color: var(--danger-text);
+}
+
+.role-desc {
+  color: var(--text-muted);
+  font-size: var(--text-base);
+}
+
+.secret-box {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: rgba(15, 18, 30, 0.65);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.secret-label {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--success-text);
+}
+
+.secret-value {
+  font-size: 1.4rem;
+  font-weight: 800;
+  word-break: break-word;
+}
+
+.secret-pill {
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  font-size: var(--text-base);
+}
+
+/* Turn banner */
+.turn-banner {
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+.turn-banner.is-my-turn {
+  border-color: var(--warning);
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.16), var(--bg-elevated));
+}
+
+.turn-banner-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.turn-player-name {
+  font-size: var(--text-2xl);
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+/* Voting candidates */
+.candidate-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.candidate-card {
+  width: 100%;
+  min-height: 50px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.candidate-card.is-selected {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.candidate-card.is-self,
+.candidate-card:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.candidate-main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.candidate-radio {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--text-muted);
+  flex-shrink: 0;
+}
+
+.candidate-card.is-selected .candidate-radio {
+  border-color: var(--danger);
+  background: radial-gradient(circle, var(--danger) 45%, transparent 50%);
+}
+
+/* Reveal & Results */
+.reveal-title {
+  font-size: var(--text-2xl);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.result-reason {
+  color: var(--text);
+  font-size: var(--text-base);
+}
+
+.reveal-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+@media (max-width: 390px) {
+  .reveal-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.reveal-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: rgba(15, 18, 30, 0.55);
+  border: 1px solid var(--border);
+}
+
+.reveal-stat-label {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.reveal-stat-value {
+  font-size: var(--text-lg);
+  overflow-wrap: anywhere;
+}
+
+.guess-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px var(--space-3);
+  border-radius: var(--radius-md);
+  background: rgba(15, 18, 30, 0.45);
+  border: 1px solid var(--border);
+}
+
+.guess-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
