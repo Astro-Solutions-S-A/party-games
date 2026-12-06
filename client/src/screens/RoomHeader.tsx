@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "../components/Button.tsx";
 import type { PartyRoomSnapshot } from "../net/types.ts";
 
@@ -16,6 +16,20 @@ export function RoomHeader({
   onLeave,
 }: RoomHeaderProps) {
   const [confirmLeave, setConfirmLeave] = useState(false);
+
+  useEffect(() => {
+    if (!confirmLeave) return;
+    const resetIfOutside = (event: Event) => {
+      if (
+        !(event.target instanceof Element) ||
+        !event.target.closest("[data-leave-btn]")
+      ) {
+        setConfirmLeave(false);
+      }
+    };
+    document.addEventListener("pointerdown", resetIfOutside);
+    return () => document.removeEventListener("pointerdown", resetIfOutside);
+  }, [confirmLeave]);
 
   const handleLeaveClick = () => {
     if (roomState.phase === "lobby" || confirmLeave) {
@@ -55,6 +69,7 @@ export function RoomHeader({
         <Button
           variant={confirmLeave ? "danger" : "ghost"}
           className="room-header-btn"
+          data-leave-btn=""
           onClick={handleLeaveClick}
           onBlur={() => setConfirmLeave(false)}
         >

@@ -30,6 +30,8 @@
   background: var(--bg-subtle);
   color: var(--text);
   font-size: var(--text-md);
+  -webkit-appearance: none;
+  appearance: none;
   transition: border-color 140ms ease;
 }
 
@@ -65,6 +67,7 @@
 }
 
 .select {
+  -webkit-appearance: auto;
   appearance: auto;
 }
 
@@ -127,6 +130,7 @@
 
 .segmented-btn {
   min-height: 40px;
+  min-width: 0;
   border: none;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -134,6 +138,8 @@
   font-weight: 600;
   font-size: var(--text-base);
   cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
   transition: background-color 140ms ease, color 140ms ease;
 }
 

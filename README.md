@@ -23,6 +23,13 @@ party-games/
   cd ../client && npm install
   ```
 
+## Navegadores soportados
+
+El soporte oficial cubre únicamente navegadores basados en **Chromium** (Chrome en Android y escritorio) y **Safari** (iOS y macOS). **Firefox no está soportado**.
+
+- El bundle de producción de Vite (`client/vite.config.ts`) apunta explícitamente a `["chrome111", "safari16"]`.
+- La verificación automatizada de layout móvil se ejecuta en **Chromium** (emulación Android) y **WebKit** (emulación iPhone) administrados por Playwright.
+
 ## Ejecutar en desarrollo
 
 Abre dos terminales desde la raíz del repositorio (un comando por paquete):
@@ -71,15 +78,26 @@ Las pruebas unitarias del servidor (`vitest`) cubren:
 - Regla de mayoría de jugadores conectados para abrir votación.
 - Reconexión conservando asiento y puntaje dentro del periodo de gracia y liberación al expirar.
 
-### Verificación automática de layout móvil (`360×640`)
+### Verificación automática de layout móvil (Chromium + WebKit)
 
-Después de compilar cliente y servidor (`cd client && npm run build && cd ../server && npm run build`), ejecuta el recorrido automatizado con Playwright para validar consistencia de márgenes (`--page-gutter`), ausencia de desbordamiento horizontal y ajuste del encabezado en `360×640` a lo largo de todas las pantallas (`home`, `lobby`, `config`, `submission`, `turns` con confirmación de salida, `voting`, `revote`, `impostor_guess` y `results`):
+La primera vez, instala los navegadores administrados por Playwright (`chromium` y `webkit`):
+
+```bash
+cd client && npm run check:layout:install
+# equivalente a: cd client && npx playwright install chromium webkit
+```
+
+Después de compilar cliente y servidor (`cd client && npm run build && cd ../server && npm run build`), ejecuta el recorrido automatizado de 3 jugadores:
 
 ```bash
 cd client && npm run check:layout
 ```
 
-El script guarda una captura PNG por pantalla en `layout-artifacts/` (ignorado por Git). Puedes usar un servidor ya levantado definiendo `LAYOUT_CHECK_URL=http://localhost:2567`, o indicar un ejecutable de Chromium distinto con `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
+El script ejecuta el flujo completo dos veces —en **Chromium** con perfil Android (`Pixel 7`, `360×640`) y en **WebKit** con perfil iPhone (`iPhone 13 Mini`, `375×629`)— validando en cada pantalla (`home`, `lobby`, `config`, `submission`, `turns`, confirmación de salida en header, `voting`, `revote`, `impostor-guess` y `results`) la consistencia de `--page-gutter`, ausencia de desbordamiento horizontal, transiciones asentadas y ajuste del encabezado. Guarda las capturas PNG en `layout-artifacts/chromium/` y `layout-artifacts/webkit/` (ignorado por Git).
+
+Opcionalmente puedes apuntar a un servidor ya levantado con `LAYOUT_CHECK_URL=http://localhost:2567` o filtrar motores con `LAYOUT_CHECK_ENGINES=chromium` (por defecto ejecuta `chromium,webkit`).
+
+> **Nota para distribuciones Linux no basadas en Ubuntu (p. ej. Arch Linux):** si faltan las librerías de sistema de Ubuntu requeridas por Playwright WebKit (`libicu74` / `libxml2.so.2`), puedes ejecutar la verificación dentro de un contenedor Docker usando la imagen oficial `mcr.microsoft.com/playwright`.
 
 ## Verificación manual: partida completa de Impostor con 3 pestañas
 
