@@ -1,122 +1,174 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect } from "react";
+import "./App.css";
+import { ImpostorGameView } from "./games/impostor/ImpostorGameView.tsx";
+import { usePartyRoom } from "./net/partyClient.ts";
+import { HomeScreen } from "./screens/HomeScreen.tsx";
+import { LobbyScreen } from "./screens/LobbyScreen.tsx";
+import { RoomHeader } from "./screens/RoomHeader.tsx";
 
-function App() {
-  const [count, setCount] = useState(0)
+export default function App() {
+  const {
+    connectionStatus,
+    roomState,
+    sessionId,
+    privateState,
+    errorMessage,
+    infoMessage,
+    bootstrappingReconnect,
+    createRoom,
+    joinRoom,
+    leaveRoom,
+    selectGame,
+    startGame,
+    returnToLobby,
+    newRound,
+    openConfig,
+    sendGameAction,
+    clearError,
+    clearInfo,
+  } = usePartyRoom();
+
+  useEffect(() => {
+    if (!infoMessage) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      clearInfo();
+    }, 4500);
+    return () => window.clearTimeout(timer);
+  }, [infoMessage, clearInfo]);
+
+  if (bootstrappingReconnect) {
+    return (
+      <main className="app-container center-screen">
+        <section className="card text-center">
+          <div className="waiting-box">
+            <span className="spinner" aria-hidden="true" />
+            <h1 className="card-title">Reconectando a tu sala…</h1>
+            <p className="muted-text">
+              Recuperando tu asiento y puntaje de la sesión anterior.
+            </p>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  if (!roomState) {
+    return (
+      <HomeScreen
+        isConnecting={
+          connectionStatus === "connecting" ||
+          connectionStatus === "reconnecting"
+        }
+        errorMessage={errorMessage}
+        infoMessage={infoMessage}
+        onCreateRoom={createRoom}
+        onJoinRoom={joinRoom}
+        onClearError={clearError}
+        onClearInfo={clearInfo}
+      />
+    );
+  }
+
+  const activePrivateState =
+    privateState && privateState.roundNumber === roomState.roundNumber
+      ? privateState
+      : null;
+
+  const renderGameBody = () => {
+    if (roomState.phase === "lobby") {
+      return (
+        <LobbyScreen
+          roomState={roomState}
+          mySessionId={sessionId}
+          onSelectGame={selectGame}
+          onStartGame={startGame}
+        />
+      );
+    }
+
+    switch (roomState.selectedGameId) {
+      case "impostor":
+        return (
+          <ImpostorGameView
+            roomState={roomState}
+            mySessionId={sessionId}
+            privateState={activePrivateState}
+            onSendGameAction={sendGameAction}
+            onNewRound={newRound}
+            onOpenConfig={openConfig}
+            onReturnToLobby={returnToLobby}
+          />
+        );
+      default:
+        return (
+          <section className="card text-center">
+            <h2 className="card-title">Juego no disponible</h2>
+            <p className="muted-text">
+              El juego seleccionado aún no está habilitado.
+            </p>
+            {roomState.hostSessionId === sessionId && (
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={returnToLobby}
+              >
+                Volver a la sala
+              </button>
+            )}
+          </section>
+        );
+    }
+  };
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
+    <div className="app-shell">
+      <RoomHeader
+        roomState={roomState}
+        mySessionId={sessionId}
+        connectionStatus={connectionStatus}
+        onLeave={() => {
+          void leaveRoom();
+        }}
+      />
+
+      <main className="app-container room-content">
+        {infoMessage && (
+          <div className="banner banner-info" role="status">
+            <span>{infoMessage}</span>
+            <button
+              type="button"
+              className="banner-close"
+              onClick={clearInfo}
+              aria-label="Cerrar aviso"
+            >
+              ×
+            </button>
+          </div>
+        )}
+
+        {errorMessage && (
+          <div className="banner banner-danger" role="alert">
+            <span>{errorMessage}</span>
+            <button
+              type="button"
+              className="banner-close"
+              onClick={clearError}
+              aria-label="Cerrar error"
+            >
+              ×
+            </button>
+          </div>
+        )}
+
+        <div
+          key={`${roomState.phase}-${roomState.impostor.subPhase}`}
+          className="screen-transition"
         >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+          {renderGameBody()}
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      </main>
+    </div>
+  );
 }
-
-export default App
