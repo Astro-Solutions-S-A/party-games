@@ -16,6 +16,23 @@ async function applyCustomRange(page, min, max, step) {
   await page.locator("#numero-step").fill(step);
 }
 
+async function assertNoNativeSpinners(page) {
+  const result = await page.evaluate(() => {
+    const inputs = Array.from(document.querySelectorAll('input[type="number"]'));
+    const rules = Array.from(document.styleSheets).flatMap((sheet) =>
+      Array.from(sheet.cssRules).map((rule) => rule.cssText),
+    );
+    return {
+      count: inputs.length,
+      plain: inputs.every((el) => getComputedStyle(el).appearance === "textfield"),
+      hasPseudoRule: rules.some((text) => text.includes("-webkit-inner-spin-button")),
+    };
+  });
+  if (result.count === 0 || !result.plain || !result.hasPseudoRule) {
+    throw new Error(`Native spin buttons not hidden: ${JSON.stringify(result)}`);
+  }
+}
+
 async function openLobbyAndConfig(runCtx, players, baseUrl) {
   const [ana, bruno, carla] = players;
   const roomCode = await createRoomAs(ana.page, baseUrl, ana.name);
@@ -46,6 +63,7 @@ async function openLobbyAndConfig(runCtx, players, baseUrl) {
   await applyCustomRange(ana.page, "0", "100", "2");
   await ana.page.getByRole("button", { name: "Aplicar rango" }).click();
   await ana.page.getByText("51 valores posibles").waitFor();
+  await assertNoNativeSpinners(ana.page);
   await verifyScreen(runCtx, ana.page, "n01b-config-custom-theme", OPTS);
   return roomCode;
 }

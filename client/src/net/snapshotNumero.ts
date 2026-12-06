@@ -106,6 +106,7 @@ export function extractNumero(raw: Raw): NumeroSnapshot {
     turnDeadline: readNumber(raw?.turnDeadline, 0),
     serverTime: readNumber(raw?.serverTime, 0),
     graceDeadline: readNumber(raw?.graceDeadline, 0),
+    turnStartsAt: readNumber(raw?.turnStartsAt, 0),
     asked: readBoolean(raw?.asked, false),
     nextConfirmedIds: readStringArray(raw?.nextConfirmedIds),
     nextNeeded: readNumber(raw?.nextNeeded, 0),

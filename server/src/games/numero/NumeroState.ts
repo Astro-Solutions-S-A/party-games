@@ -79,6 +79,11 @@ export class NumeroState extends Schema {
   @type("number") turnSecondsTotal: number = 0;
   /** Server epoch ms when the current turn ends (0 when no turn). */
   @type("number") turnDeadline: number = 0;
+  /**
+   * Server epoch ms when the current holder's turn starts, only > 0 during the 8 s guess-result
+   * window (the holder is already known but timer/deadline are not running). 0 otherwise.
+   */
+  @type("number") turnStartsAt: number = 0;
   /** Server epoch ms captured when the turn started; use it to correct clock skew. */
   @type("number") serverTime: number = 0;
   /** True once the player in turn pressed "Ya pregunté". */
@@ -104,6 +109,7 @@ export class NumeroState extends Schema {
     this.currentRound = 0;
     this.turnSecondsTotal = 0;
     this.turnDeadline = 0;
+    this.turnStartsAt = 0;
     this.serverTime = 0;
     this.graceDeadline = 0;
     this.asked = false;

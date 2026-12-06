@@ -55,7 +55,7 @@ export function NumeroRulesCard({
         <NumberStepper
           id="numero-max-rounds"
           label="Máximo de rondas"
-          helper="Vueltas completas antes de terminar."
+          helper="Rondas completas de turnos antes de terminar."
           value={config.maxRounds}
           min={1}
           max={20}

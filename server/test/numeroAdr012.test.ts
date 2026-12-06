@@ -239,3 +239,83 @@ describe("spectators (late joiners)", () => {
     expect(() => harness.join("late", "tarde")).toThrow();
   });
 });
+
+describe("guess result window (ADR-013)", () => {
+  it("starts the next turn's clock only when the 8 s result window ends", async () => {
+    const f = await setupNumeroPlay(3, { turnSeconds: 30 });
+    const state = numeroState(f);
+    const guesser = currentClient(f);
+    const guessAt = Date.now();
+    f.harness.action(guesser, "guess", { number: f.numbers.get(guesser.sessionId)! + 1 });
+    const next = state.currentTurnSessionId;
+    expect(next).not.toBe(guesser.sessionId);
+    expect(state.turnStartsAt).toBe(guessAt + 8_000);
+    expect(state.turnDeadline).toBe(0);
+    expect(state.lastGuess.at).toBe(guessAt);
+    vi.advanceTimersByTime(7_999);
+    expect(state.turnDeadline).toBe(0);
+    vi.advanceTimersByTime(1);
+    expect(state.turnStartsAt).toBe(0);
+    expect(state.turnDeadline).toBe(guessAt + 8_000 + 30_000);
+    expect(state.currentTurnSessionId).toBe(next);
+    // The next holder gets the full turn time.
+    vi.advanceTimersByTime(29_999);
+    expect(state.currentTurnSessionId).toBe(next);
+    vi.advanceTimersByTime(2);
+    expect(state.currentTurnSessionId).not.toBe(next);
+  });
+
+  it("blocks ask_done, guess and confirm_next during the window", async () => {
+    const f = await setupNumeroPlay(3);
+    const state = numeroState(f);
+    const guesser = currentClient(f);
+    f.harness.action(guesser, "guess", { number: f.numbers.get(guesser.sessionId)! + 1 });
+    const holder = currentClient(f);
+    const other = f.clients.find((c) => c !== holder)!;
+    f.harness.action(holder, "ask_done");
+    expect(lastError(f.harness, holder)?.code).toBe("TURN_NOT_STARTED");
+    f.harness.action(holder, "guess", { number: f.numbers.get(holder.sessionId) });
+    expect(lastError(f.harness, holder)?.code).toBe("TURN_NOT_STARTED");
+    f.harness.action(other, "confirm_next");
+    expect(lastError(f.harness, other)?.code).toBe("TURN_NOT_STARTED");
+    expect(state.asked).toBe(false);
+    vi.advanceTimersByTime(8_000);
+    f.harness.action(holder, "ask_done");
+    expect(state.asked).toBe(true);
+  });
+
+  it("a timer expiry without a guess has no result window", async () => {
+    const f = await setupNumeroPlay(3, { turnSeconds: 20 });
+    const state = numeroState(f);
+    vi.advanceTimersByTime(20_000);
+    expect(state.turnStartsAt).toBe(0);
+    expect(state.turnDeadline).toBe(Date.now() + 20_000);
+  });
+
+  it("a guess that ends the match goes straight to results", async () => {
+    const f = await setupNumeroPlay(3);
+    const state = numeroState(f);
+    for (let i = 0; i < 3; i++) {
+      const c = currentClient(f);
+      f.harness.action(c, "guess", { number: f.numbers.get(c.sessionId) });
+      vi.advanceTimersByTime(i < 2 ? 8_000 : 0);
+    }
+    expect(state.subPhase).toBe("results");
+    expect(state.turnStartsAt).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("starts the grace at turn start when the next holder dropped during the window", async () => {
+    const f = await setupNumeroPlay(3);
+    const state = numeroState(f);
+    const guesser = currentClient(f);
+    f.harness.action(guesser, "guess", { number: f.numbers.get(guesser.sessionId)! + 1 });
+    const holder = currentClient(f);
+    f.harness.drop(holder);
+    expect(state.graceDeadline).toBe(0);
+    vi.advanceTimersByTime(8_000);
+    expect(state.graceDeadline).toBe(Date.now() + 15_000);
+    vi.advanceTimersByTime(15_001);
+    expect(state.currentTurnSessionId).not.toBe(holder.sessionId);
+  });
+});

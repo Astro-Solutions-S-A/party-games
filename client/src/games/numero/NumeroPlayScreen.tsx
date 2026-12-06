@@ -8,6 +8,7 @@ import { NumeroGraceBanner } from "./NumeroGraceBanner.tsx";
 import { NumeroGuessNotice } from "./NumeroGuessNotice.tsx";
 import { NumeroNumbersCard } from "./NumeroNumbersCard.tsx";
 import { NumeroObserverActions } from "./NumeroObserverActions.tsx";
+import { NumeroTurnStartCard } from "./NumeroTurnStartCard.tsx";
 import { NumeroSpectatorBanner } from "./NumeroSpectatorBanner.tsx";
 import { NumeroThemeBar } from "./NumeroThemeBar.tsx";
 import { NumeroTimer } from "./NumeroTimer.tsx";
@@ -53,6 +54,50 @@ function TurnTimerCard({
   );
 }
 
+function TurnSection({
+  roomState,
+  mySessionId,
+  privateState,
+  startsInMs,
+  onSendGameAction,
+}: NumeroPlayScreenProps & { startsInMs: number | null }) {
+  const { numero } = roomState;
+  const turnId = numero.currentTurnSessionId;
+  const isParticipant = numero.playerIds.includes(mySessionId);
+  const isMyTurn = isParticipant && turnId === mySessionId;
+  const holderName = nameOf(roomState, turnId);
+
+  if (turnId === "") return <WaitingTurnCard />;
+  if (startsInMs !== null) {
+    return (
+      <NumeroTurnStartCard
+        isMyTurn={isMyTurn}
+        holderName={holderName}
+        startsInMs={startsInMs}
+      />
+    );
+  }
+  if (isMyTurn) {
+    return (
+      <NumeroTurnActions
+        key={numero.turnNumber}
+        numero={numero}
+        privateState={privateState}
+        onSendGameAction={onSendGameAction}
+      />
+    );
+  }
+  return (
+    <NumeroObserverActions
+      numero={numero}
+      mySessionId={mySessionId}
+      isParticipant={isParticipant}
+      turnPlayerName={holderName}
+      onSendGameAction={onSendGameAction}
+    />
+  );
+}
+
 export function NumeroPlayScreen({
   roomState,
   mySessionId,
@@ -72,7 +117,7 @@ export function NumeroPlayScreen({
     <div className="stack-lg">
       <NumeroThemeBar
         numero={numero}
-        extra={`Vuelta ${numero.currentRound}/${numero.config.maxRounds}`}
+        extra={`Ronda ${numero.currentRound}/${numero.config.maxRounds}`}
       />
       {remainingMs !== null && (
         <TurnTimerCard
@@ -100,24 +145,13 @@ export function NumeroPlayScreen({
           <span>Ya adivinaste tu número. Sigues respondiendo a los demás.</span>
         </Banner>
       )}
-      {turnId === "" ? (
-        <WaitingTurnCard />
-      ) : isMyTurn ? (
-        <NumeroTurnActions
-          key={numero.turnNumber}
-          numero={numero}
-          privateState={privateState}
-          onSendGameAction={onSendGameAction}
-        />
-      ) : (
-        <NumeroObserverActions
-          numero={numero}
-          mySessionId={mySessionId}
-          isParticipant={isParticipant}
-          turnPlayerName={resolveName(turnId)}
-          onSendGameAction={onSendGameAction}
-        />
-      )}
+      <TurnSection
+        roomState={roomState}
+        mySessionId={mySessionId}
+        privateState={privateState}
+        startsInMs={clocks.startsInMs}
+        onSendGameAction={onSendGameAction}
+      />
       <NumeroNumbersCard
         numero={numero}
         mySessionId={mySessionId}

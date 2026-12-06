@@ -304,6 +304,7 @@ describe("play phase", () => {
     const state = numeroState(f);
     const retiree = currentClient(f);
     f.harness.action(retiree, "guess", { number: f.numbers.get(retiree.sessionId) });
+    vi.advanceTimersByTime(8_000);
     const seen = new Set<string>();
     for (let i = 0; i < 6; i++) {
       seen.add(state.currentTurnSessionId);
@@ -327,9 +328,11 @@ describe("end of match", () => {
     const state = numeroState(f);
     const first = currentClient(f);
     f.harness.action(first, "guess", { number: f.numbers.get(first.sessionId)! + 1 });
+    vi.advanceTimersByTime(8_000);
     while (state.subPhase === "playing") {
       const c = currentClient(f);
       f.harness.action(c, "guess", { number: f.numbers.get(c.sessionId) });
+      vi.advanceTimersByTime(8_000);
     }
     expect(f.harness.room.state.phase).toBe("results");
     expect(state.endReason).toBe("all_guessed");
@@ -377,6 +380,7 @@ describe("end of match", () => {
     const state = numeroState(f);
     const g = currentClient(f);
     f.harness.action(g, "guess", { number: f.numbers.get(g.sessionId) });
+    vi.advanceTimersByTime(8_000);
     while (state.subPhase === "playing") finishTurnByQuorum(f);
     const score = f.harness.room.state.players.get(g.sessionId)!.score;
     f.harness.send(f.clients[0], "new_round");

@@ -43,6 +43,25 @@ async function assertSpectatorBoard(page) {
   }
 }
 
+/** During the 8 s result window the next holder sees "Sigue tú" and no turn actions or timer. */
+async function upcomingHolderWindow(runCtx, candidates) {
+  let holder = null;
+  for (const p of candidates) {
+    if (await p.page.getByRole("heading", { name: "¡Sigues tú!" }).isVisible()) holder = p;
+  }
+  if (!holder) throw new Error("Upcoming holder should see the pending-turn card");
+  if ((await holder.page.getByRole("button", { name: "Ya pregunté" }).count()) !== 0) {
+    throw new Error("Turn actions must not be offered during the result window");
+  }
+  if ((await holder.page.locator('[role="timer"]').count()) !== 0) {
+    throw new Error("Turn timer must not run during the result window");
+  }
+  await verifyScreen(runCtx, holder.page, "n05f-next-turn-pending", OPTS);
+  await holder.page.getByRole("heading", TURN_HEADING).waitFor({ timeout: 12000 });
+  await holder.page.locator('[role="timer"]').waitFor();
+  await verifyScreen(runCtx, holder.page, "n05g-next-turn-started", OPTS);
+}
+
 async function wrongGuessTurn(runCtx, players, spectator) {
   const turn = await findTurnPlayer(players);
   const observers = players.filter((p) => p !== turn);
@@ -63,6 +82,7 @@ async function wrongGuessTurn(runCtx, players, spectator) {
   await turn.page.getByText("Resultado del intento").waitFor();
   await observers[0].page.getByText("Resultado del intento").waitFor();
   await spectator.page.getByText("Resultado del intento").waitFor();
+  await upcomingHolderWindow(runCtx, observers);
   await verifyScreen(runCtx, turn.page, "n05-guess-result-wrong", OPTS);
   await verifyScreen(runCtx, observers[0].page, "n05b-guess-result-observer", OPTS);
   await verifyScreen(runCtx, spectator.page, "n05e-guess-result-spectator", OPTS);

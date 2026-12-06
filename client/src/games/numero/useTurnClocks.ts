@@ -11,6 +11,7 @@ type ClockInput = Pick<
   | "serverTime"
   | "turnDeadline"
   | "graceDeadline"
+  | "turnStartsAt"
   | "turnSecondsTotal"
 >;
 
@@ -21,6 +22,8 @@ export interface TurnClocks {
   turnMs: number | null;
   /** Remaining ms of the disconnection grace of the player in turn, or null. */
   graceMs: number | null;
+  /** Ms until the next turn starts (guess-result window), or null. */
+  startsInMs: number | null;
 }
 
 /**
@@ -29,7 +32,7 @@ export interface TurnClocks {
  * the grace countdown and the 8 s guess-result window.
  */
 export function useTurnClocks(clock: ClockInput): TurnClocks {
-  const { turnNumber, serverTime, turnDeadline, graceDeadline } = clock;
+  const { turnNumber, serverTime, turnDeadline, graceDeadline, turnStartsAt } = clock;
   const [serverNow, setServerNow] = useState(serverTime);
 
   useEffect(() => {
@@ -50,5 +53,6 @@ export function useTurnClocks(clock: ClockInput): TurnClocks {
     serverNow,
     turnMs: turnDeadline > 0 ? clamp(turnDeadline - serverNow) : null,
     graceMs: graceDeadline > 0 ? clamp(graceDeadline - serverNow) : null,
+    startsInMs: turnStartsAt > 0 ? Math.max(0, turnStartsAt - serverNow) : null,
   };
 }

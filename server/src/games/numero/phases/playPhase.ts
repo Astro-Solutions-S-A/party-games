@@ -8,6 +8,8 @@ import { finishGame } from "./resultsPhase.js";
 const MAX_SUGGESTIONS = 3;
 /** ADR-012: grace for the player in turn to return after a disconnect. */
 export const GRACE_MS = 15_000;
+/** ADR-012/013: the guess result is shown this long before the next turn clock starts. */
+export const RESULT_WINDOW_MS = 8_000;
 
 export function beginPlay(ctx: GameRoomContext, runtime: NumeroRuntime): void {
   const numero = ctx.state.numero;
@@ -33,14 +35,18 @@ function clearTurn(ctx: GameRoomContext, runtime: NumeroRuntime): void {
   runtime.suggestions = [];
   numero.currentTurnSessionId = "";
   numero.turnDeadline = 0;
+  numero.turnStartsAt = 0;
   numero.graceDeadline = 0;
   numero.asked = false;
   numero.nextConfirmedIds.clear();
   numero.nextNeeded = 0;
 }
 
-/** Publishes the turn held by the rotation and arms the turn timer. */
-export function startTurn(ctx: GameRoomContext, runtime: NumeroRuntime): void {
+/**
+ * Publishes the turn held by the rotation. With `delayMs > 0` the holder is announced
+ * immediately but the turn clock (deadline, timer) only starts when the delay ends.
+ */
+export function startTurn(ctx: GameRoomContext, runtime: NumeroRuntime, delayMs = 0): void {
   const numero = ctx.state.numero;
   clearTurn(ctx, runtime);
   const current = runtime.turnRotation.getCurrent();
@@ -49,16 +55,44 @@ export function startTurn(ctx: GameRoomContext, runtime: NumeroRuntime): void {
     numero.turnNumber = runtime.turnRotation.getTurnNumber();
     numero.turnSecondsTotal = numero.config.turnSeconds;
     numero.serverTime = Date.now();
-    numero.turnDeadline = numero.serverTime + numero.config.turnSeconds * 1000;
     runtime.suggestions = shuffleArray(
       runtime.questions.map((q) => q.text),
       ctx.random,
     ).slice(0, MAX_SUGGESTIONS);
-    const timer = setTimeout(() => onTurnTimeout(ctx, runtime, current), numero.config.turnSeconds * 1000);
-    timer.unref?.();
-    runtime.timer = timer;
-    evaluateNextQuorum(ctx, runtime);
+    if (delayMs > 0) {
+      numero.turnStartsAt = numero.serverTime + delayMs;
+      const timer = setTimeout(() => runTurnClock(ctx, runtime, current), delayMs);
+      timer.unref?.();
+      runtime.timer = timer;
+    } else {
+      armTurnClock(ctx, runtime, current);
+    }
   }
+  runtime.syncPrivateStateToAllConnected(ctx);
+}
+
+function armTurnClock(ctx: GameRoomContext, runtime: NumeroRuntime, holder: string): void {
+  const numero = ctx.state.numero;
+  numero.turnStartsAt = 0;
+  numero.serverTime = Date.now();
+  numero.turnDeadline = numero.serverTime + numero.config.turnSeconds * 1000;
+  const timer = setTimeout(() => onTurnTimeout(ctx, runtime, holder), numero.config.turnSeconds * 1000);
+  timer.unref?.();
+  runtime.timer = timer;
+  if (!ctx.isPlayerConnected(holder)) {
+    startGrace(ctx, runtime);
+  }
+  evaluateNextQuorum(ctx, runtime);
+}
+
+/** The result window ended: the holder's clock starts now. */
+function runTurnClock(ctx: GameRoomContext, runtime: NumeroRuntime, holder: string): void {
+  runtime.timer = null;
+  const numero = ctx.state.numero;
+  if (numero.subPhase !== "playing" || numero.currentTurnSessionId !== holder) {
+    return;
+  }
+  armTurnClock(ctx, runtime, holder);
   runtime.syncPrivateStateToAllConnected(ctx);
 }
 
@@ -75,7 +109,7 @@ function onTurnTimeout(ctx: GameRoomContext, runtime: NumeroRuntime, turnOwner: 
 export function startGrace(ctx: GameRoomContext, runtime: NumeroRuntime): void {
   const numero = ctx.state.numero;
   const holder = numero.currentTurnSessionId;
-  if (holder === "" || runtime.graceTimer !== null) {
+  if (holder === "" || runtime.graceTimer !== null || numero.turnStartsAt > 0) {
     return;
   }
   const deadline = Math.min(Date.now() + GRACE_MS, numero.turnDeadline);
@@ -100,7 +134,12 @@ export function endGrace(ctx: GameRoomContext, runtime: NumeroRuntime): void {
  * Moves to the next turn. `markPlayed` is false when the holder left/dropped, so
  * their turn is not consumed. Ends the match when no further round is allowed.
  */
-export function advanceTurn(ctx: GameRoomContext, runtime: NumeroRuntime, markPlayed: boolean): void {
+export function advanceTurn(
+  ctx: GameRoomContext,
+  runtime: NumeroRuntime,
+  markPlayed: boolean,
+  delayMs = 0,
+): void {
   const numero = ctx.state.numero;
   const current = numero.currentTurnSessionId;
   if (markPlayed && current !== "") {
@@ -127,7 +166,7 @@ export function advanceTurn(ctx: GameRoomContext, runtime: NumeroRuntime, markPl
       next = runtime.turnRotation.advance((id) => runtime.isTurnEligible(ctx, id));
     }
   }
-  startTurn(ctx, runtime);
+  startTurn(ctx, runtime, delayMs);
 }
 
 /** Re-evaluates 'Siguiente' quorum among the OTHER connected participants. */
@@ -147,6 +186,8 @@ export function evaluateNextQuorum(ctx: GameRoomContext, runtime: NumeroRuntime)
   }
 }
 
+const TURN_NOT_STARTED_MESSAGE = "Tu turno empieza cuando termine el resultado.";
+
 function guardTurn(ctx: GameRoomContext, sessionId: string): boolean {
   const numero = ctx.state.numero;
   if (numero.subPhase !== "playing") {
@@ -155,6 +196,10 @@ function guardTurn(ctx: GameRoomContext, sessionId: string): boolean {
   }
   if (numero.currentTurnSessionId !== sessionId) {
     ctx.sendError(sessionId, "NOT_YOUR_TURN", "No es tu turno.");
+    return false;
+  }
+  if (numero.turnStartsAt > 0) {
+    ctx.sendError(sessionId, "TURN_NOT_STARTED", TURN_NOT_STARTED_MESSAGE);
     return false;
   }
   return true;
@@ -176,6 +221,10 @@ export function handleConfirmNext(ctx: GameRoomContext, runtime: NumeroRuntime, 
   const numero = ctx.state.numero;
   if (numero.subPhase !== "playing" || !runtime.isParticipant(ctx, sessionId)) {
     ctx.sendError(sessionId, "INVALID_PHASE", "Ahora no puedes confirmar el siguiente turno.");
+    return;
+  }
+  if (numero.turnStartsAt > 0) {
+    ctx.sendError(sessionId, "TURN_NOT_STARTED", "El siguiente turno aún no empieza.");
     return;
   }
   if (numero.currentTurnSessionId === sessionId) {
@@ -235,5 +284,5 @@ export function handleGuess(
       return;
     }
   }
-  advanceTurn(ctx, runtime, true);
+  advanceTurn(ctx, runtime, true, RESULT_WINDOW_MS);
 }

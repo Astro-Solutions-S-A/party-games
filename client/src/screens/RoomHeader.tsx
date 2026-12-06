@@ -52,7 +52,7 @@ export function RoomHeader({
         </div>
         {roomState.roundNumber > 0 && roomState.phase !== "lobby" && (
           <span className="pill pill-muted room-round-pill">
-            Ronda {roomState.roundNumber}
+            Partida {roomState.roundNumber}
           </span>
         )}
       </div>

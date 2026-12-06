@@ -176,6 +176,8 @@ export interface NumeroSnapshot {
   serverTime: number;
   /** Server epoch ms until which a disconnected player in turn may return; 0 = none. */
   graceDeadline: number;
+  /** Server epoch ms when the next turn starts, > 0 only during the guess-result window. */
+  turnStartsAt: number;
   asked: boolean;
   nextConfirmedIds: string[];
   nextNeeded: number;
