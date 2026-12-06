@@ -18,8 +18,8 @@ describe("PartyRoom lobby, validation, and reconnection lifecycle", () => {
     const games = Array.from(harness.room.state.games);
     expect(games.map((g) => g.id)).toEqual(["impostor", "el-numero", "la-onda"]);
     expect(games[0].enabled).toBe(true);
-    expect(games[1].enabled).toBe(false);
-    expect(games[1].badge).toBe("Próximamente");
+    expect(games[1].enabled).toBe(true);
+    expect(games[1].badge).toBe("");
     expect(games[2].enabled).toBe(false);
     expect(games[2].badge).toBe("Próximamente");
 
@@ -37,7 +37,7 @@ describe("PartyRoom lobby, validation, and reconnection lifecycle", () => {
     const p2 = harness.join("p2", "Bruno");
 
     // Disabled game cannot be selected
-    harness.send(p1, "select_game", { gameId: "el-numero" });
+    harness.send(p1, "select_game", { gameId: "la-onda" });
     expect(harness.getLastMessage(p1, "error")).toMatchObject({
       code: "GAME_DISABLED",
     });

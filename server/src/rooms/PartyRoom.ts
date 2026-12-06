@@ -163,6 +163,7 @@ export class PartyRoom extends Room<{ state: PartyRoomState }> {
   }
 
   onDispose(): void {
+    this.activeGame?.onDispose?.();
     if (this.state?.roomCode) {
       this.codeRegistry.release(this.state.roomCode);
     }

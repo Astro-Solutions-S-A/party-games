@@ -1,0 +1,111 @@
+import {
+  readBoolean,
+  readNumber,
+  readNumberMap,
+  readString,
+  readStringArray,
+} from "./readers.ts";
+import type {
+  NumeroConfigSnapshot,
+  NumeroEndReason,
+  NumeroLastGuessSnapshot,
+  NumeroResultEntrySnapshot,
+  NumeroSnapshot,
+  NumeroSubPhase,
+  NumeroThemeSnapshot,
+} from "./types.ts";
+
+type Raw = Record<string, unknown> | undefined;
+
+function parseSubPhase(raw: unknown): NumeroSubPhase {
+  return raw === "assignment" || raw === "playing" || raw === "results"
+    ? raw
+    : "idle";
+}
+
+function parseEndReason(raw: unknown): NumeroEndReason {
+  return raw === "all_guessed" ||
+    raw === "max_rounds" ||
+    raw === "not_enough_players"
+    ? raw
+    : "";
+}
+
+function readList(raw: unknown): Record<string, unknown>[] {
+  if (!raw || typeof raw !== "object") return [];
+  const iterable = raw as Iterable<Record<string, unknown>>;
+  if (typeof iterable[Symbol.iterator] !== "function") return [];
+  return Array.from(iterable);
+}
+
+function extractConfig(raw: Raw): NumeroConfigSnapshot {
+  return {
+    themeId: readString(raw?.themeId, "edad"),
+    customLabel: readString(raw?.customLabel),
+    minNumber: readNumber(raw?.minNumber, 1),
+    maxNumber: readNumber(raw?.maxNumber, 100),
+    pointsCorrect: readNumber(raw?.pointsCorrect, 10),
+    pointsWrong: readNumber(raw?.pointsWrong, 5),
+    turnSeconds: readNumber(raw?.turnSeconds, 60),
+    maxRounds: readNumber(raw?.maxRounds, 5),
+  };
+}
+
+function extractLastGuess(raw: Raw): NumeroLastGuessSnapshot {
+  return {
+    seq: readNumber(raw?.seq, 0),
+    sessionId: readString(raw?.sessionId),
+    name: readString(raw?.name, "Jugador"),
+    correct: readBoolean(raw?.correct, false),
+    value: readNumber(raw?.value, -1),
+  };
+}
+
+function extractThemes(raw: unknown): NumeroThemeSnapshot[] {
+  return readList(raw).map((item) => ({
+    id: readString(item?.id),
+    label: readString(item?.label),
+    suggestedMin: readNumber(item?.suggestedMin, 1),
+    suggestedMax: readNumber(item?.suggestedMax, 100),
+  }));
+}
+
+function extractResults(raw: unknown): NumeroResultEntrySnapshot[] {
+  return readList(raw).map((item) => ({
+    sessionId: readString(item?.sessionId),
+    name: readString(item?.name, "Jugador"),
+    number: readNumber(item?.number, 0),
+    assignerSessionId: readString(item?.assignerSessionId),
+    assignerName: readString(item?.assignerName, "Servidor"),
+    attempts: readNumber(item?.attempts, 0),
+    guessed: readBoolean(item?.guessed, false),
+    score: readNumber(item?.score, 0),
+  }));
+}
+
+export function extractNumero(raw: Raw): NumeroSnapshot {
+  return {
+    subPhase: parseSubPhase(raw?.subPhase),
+    config: extractConfig(raw?.config as Raw),
+    themes: extractThemes(raw?.themes),
+    themeLabel: readString(raw?.themeLabel),
+    playerIds: readStringArray(raw?.playerIds),
+    submittedIds: readStringArray(raw?.submittedIds),
+    totalQuestions: readNumber(raw?.totalQuestions, 0),
+    retiredIds: readStringArray(raw?.retiredIds),
+    attempts: readNumberMap(raw?.attempts),
+    currentTurnSessionId: readString(raw?.currentTurnSessionId),
+    turnNumber: readNumber(raw?.turnNumber, 0),
+    currentRound: readNumber(raw?.currentRound, 0),
+    turnSecondsTotal: readNumber(raw?.turnSecondsTotal, 0),
+    turnDeadline: readNumber(raw?.turnDeadline, 0),
+    serverTime: readNumber(raw?.serverTime, 0),
+    asked: readBoolean(raw?.asked, false),
+    nextConfirmedIds: readStringArray(raw?.nextConfirmedIds),
+    nextNeeded: readNumber(raw?.nextNeeded, 0),
+    lastGuess: extractLastGuess(raw?.lastGuess as Raw),
+    endReason: parseEndReason(raw?.endReason),
+    results: extractResults(raw?.results),
+  };
+}
+

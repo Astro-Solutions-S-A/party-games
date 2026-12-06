@@ -14,6 +14,7 @@ interface ImpostorGameViewProps {
   roomState: PartyRoomSnapshot;
   mySessionId: string;
   privateState: ImpostorPrivateState | null;
+  entryFeedback?: string | null;
   onSendGameAction: (action: string, payload?: Record<string, unknown>) => void;
   onNewRound: () => void;
   onOpenConfig: () => void;
@@ -25,6 +26,7 @@ function renderRoundSubPhase(
   mySessionId: string,
   privateState: ImpostorPrivateState | null,
   onSendGameAction: (action: string, payload?: Record<string, unknown>) => void,
+  entryFeedback: string | null,
 ) {
   const { impostor } = roomState;
 
@@ -35,6 +37,7 @@ function renderRoundSubPhase(
           roomState={roomState}
           mySessionId={mySessionId}
           privateState={privateState}
+          entryFeedback={entryFeedback}
           onSubmitEntry={(text) => onSendGameAction("submit_entry", { text })}
           onRemoveEntry={(text) => onSendGameAction("remove_entry", { text })}
           onUpdateConfig={(patch) => onSendGameAction("update_config", patch)}
@@ -91,6 +94,7 @@ export function ImpostorGameView({
   roomState,
   mySessionId,
   privateState,
+  entryFeedback = null,
   onSendGameAction,
   onNewRound,
   onOpenConfig,
@@ -125,5 +129,6 @@ export function ImpostorGameView({
     mySessionId,
     privateState,
     onSendGameAction,
+    entryFeedback,
   );
 }

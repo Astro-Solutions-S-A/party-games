@@ -13,7 +13,7 @@ import {
 } from "./storage.ts";
 import type {
   ConnectionStatus,
-  ImpostorPrivateState,
+  GamePrivateState,
   PartyRoomSnapshot,
 } from "./types.ts";
 
@@ -34,8 +34,9 @@ export interface PartyStoreSnapshot {
   connectionStatus: ConnectionStatus;
   roomState: PartyRoomSnapshot | null;
   sessionId: string;
-  privateState: ImpostorPrivateState | null;
+  privateState: GamePrivateState | null;
   errorMessage: string | null;
+  errorCode: string | null;
   infoMessage: string | null;
   bootstrappingReconnect: boolean;
 }
@@ -57,6 +58,7 @@ export class PartySessionStore {
     sessionId: "",
     privateState: null,
     errorMessage: null,
+    errorCode: null,
     infoMessage: null,
     bootstrappingReconnect: false,
   };
@@ -76,7 +78,11 @@ export class PartySessionStore {
   getSnapshot = (): PartyStoreSnapshot => this.snapshot;
 
   private update(patch: Partial<PartyStoreSnapshot>): void {
-    this.snapshot = { ...this.snapshot, ...patch };
+    const next = { ...this.snapshot, ...patch };
+    if ("errorMessage" in patch && !("errorCode" in patch)) {
+      next.errorCode = null;
+    }
+    this.snapshot = next;
     for (const listener of this.listeners) {
       listener();
     }
@@ -228,7 +234,8 @@ export class PartySessionStore {
         });
       },
       onPrivateState: (privateState) => this.update({ privateState }),
-      onServerError: (errorMessage) => this.update({ errorMessage }),
+      onServerError: (errorMessage, errorCode) =>
+        this.update({ errorMessage, errorCode }),
       onDrop: () => this.update({ connectionStatus: "reconnecting" }),
       onReconnect: (activeRoom) => this.handleRoomReconnect(activeRoom),
       onLeave: (_activeRoom, code) => this.handleRoomLeave(code),

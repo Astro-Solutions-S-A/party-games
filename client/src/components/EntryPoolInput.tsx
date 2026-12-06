@@ -159,9 +159,16 @@ function EntryPoolFeedback({
 }) {
   return (
     <>
-      <span id={helpId} className="field-helper">
-        {helpText}
-      </span>
+      {localError && (
+        <span className="field-error" role="alert">
+          {localError}
+        </span>
+      )}
+      {externalFeedback && (
+        <span className="field-error field-error-inline" role="alert">
+          {externalFeedback}
+        </span>
+      )}
       {previewHint && (
         <span
           className={`field-helper ${
@@ -173,10 +180,9 @@ function EntryPoolFeedback({
           {previewHint.text}
         </span>
       )}
-      {localError && <span className="field-error">{localError}</span>}
-      {externalFeedback && (
-        <span className="field-error">{externalFeedback}</span>
-      )}
+      <span id={helpId} className="field-helper">
+        {helpText}
+      </span>
       {statusMessage && (
         <span
           className={`field-helper ${
@@ -190,6 +196,19 @@ function EntryPoolFeedback({
   );
 }
 
+/** Server feedback stays under the input until the user edits it or submits again. */
+function useDismissableFeedback(externalFeedback: string | null) {
+  const [dismissed, setDismissed] = useState<string | null>(null);
+  return {
+    visible:
+      externalFeedback && externalFeedback !== dismissed
+        ? externalFeedback
+        : null,
+    dismiss: () => setDismissed(externalFeedback),
+    reset: () => setDismissed(null),
+  };
+}
+
 export function EntryPoolInput(props: EntryPoolInputProps) {
   const {
     label, inputId, placeholder, helpText, entries, entryCount,
@@ -200,13 +219,14 @@ export function EntryPoolInput(props: EntryPoolInputProps) {
   } = props;
   const [entryText, setEntryText] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
+  const feedback = useDismissableFeedback(externalFeedback);
   const count = entryCount ?? entries.length;
   const remaining = Math.max(0, maxEntries - count);
   const isInputDisabled = disabled || remaining === 0;
   const pieces = splitRawEntries(entryText);
-  const previewHint = isInputDisabled
-    ? null
-    : buildPreviewHint(pieces, entries, remaining, maxEntryLength, maxEntryWords);
+  const previewHint = isInputDisabled ? null : buildPreviewHint(
+    pieces, entries, remaining, maxEntryLength, maxEntryWords,
+  );
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -216,6 +236,7 @@ export function EntryPoolInput(props: EntryPoolInputProps) {
       return;
     }
     setLocalError(null);
+    feedback.reset();
     onSubmit(entryText);
     setEntryText("");
   };
@@ -240,9 +261,10 @@ export function EntryPoolInput(props: EntryPoolInputProps) {
               onChange={(event) => {
                 setEntryText(event.target.value);
                 if (localError) setLocalError(null);
+                feedback.dismiss();
               }}
             />
-            <Button type="submit" disabled={isInputDisabled || entryText.trim().length === 0}>
+            <Button type="submit" disabled={isInputDisabled || !entryText.trim()}>
               {submitLabel}
             </Button>
           </div>
@@ -251,19 +273,14 @@ export function EntryPoolInput(props: EntryPoolInputProps) {
             helpText={helpText}
             previewHint={previewHint}
             localError={localError}
-            externalFeedback={externalFeedback}
+            externalFeedback={feedback.visible}
             statusMessage={statusMessage}
             statusTone={statusTone}
           />
         </div>
       </form>
-      <EntryChipList
-        entries={entries}
-        heading={entriesHeading}
-        removeLabelPrefix={removeLabelPrefix}
-        disabled={disabled}
-        onRemove={onRemove}
-      />
+      <EntryChipList entries={entries} heading={entriesHeading}
+        removeLabelPrefix={removeLabelPrefix} disabled={disabled} onRemove={onRemove} />
     </div>
   );
 }

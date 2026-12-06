@@ -1,4 +1,5 @@
 import { ImpostorGame } from "./impostor/ImpostorGame.js";
+import { NumeroGame } from "./numero/NumeroGame.js";
 import type { GameCatalogMetadata, GameModule } from "./types.js";
 
 export const GAME_CATALOG: readonly GameCatalogMetadata[] = [
@@ -14,9 +15,10 @@ export const GAME_CATALOG: readonly GameCatalogMetadata[] = [
   {
     id: "el-numero",
     name: "El número",
-    description: "Juego de pistas numéricas en equipo.",
-    enabled: false,
-    badge: "Próximamente",
+    description:
+      "Todos ven el número de los demás menos el propio: pregunta por turnos y adivina el tuyo.",
+    enabled: true,
+    badge: "",
     minPlayers: 3,
   },
   {
@@ -37,6 +39,8 @@ export function createGameModule(gameId: string): GameModule {
   switch (gameId) {
     case "impostor":
       return new ImpostorGame();
+    case "el-numero":
+      return new NumeroGame();
     default:
       throw new Error(`Juego no disponible: ${gameId}`);
   }

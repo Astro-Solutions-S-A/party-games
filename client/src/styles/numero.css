@@ -1,0 +1,157 @@
+/* El número */
+.numero-theme-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--primary-soft);
+  border: 1px solid var(--border);
+}
+
+.numero-theme-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.numero-theme-label {
+  font-size: var(--text-lg);
+  overflow-wrap: anywhere;
+}
+
+.numero-target {
+  font-size: var(--text-lg);
+  overflow-wrap: anywhere;
+}
+
+.numero-range-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.numero-range-fields .input {
+  min-width: 0;
+  width: 100%;
+}
+
+/* Timer */
+.numero-timer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.numero-timer-value {
+  font-size: var(--text-3xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.numero-timer-value.is-low {
+  color: var(--danger-text);
+}
+
+.numero-timer-track {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  overflow: hidden;
+}
+
+.numero-timer-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--primary);
+  transition: width 250ms linear;
+}
+
+.numero-timer-fill.is-low {
+  background: var(--danger);
+}
+
+/* Numbers of the other players */
+.numero-number-list,
+.numero-result-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.numero-number-row,
+.numero-result-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+}
+
+.numero-number-row.is-current-turn {
+  border-color: var(--warning);
+}
+
+.numero-number-row.is-me,
+.numero-result-row.is-me {
+  border-color: var(--primary);
+}
+
+.numero-number-who {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.numero-big-number {
+  font-size: var(--text-2xl);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* Turn actions */
+.numero-suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.numero-suggestion {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.numero-guess-text {
+  overflow-wrap: anywhere;
+}
+
+/* Results */
+.numero-result-row {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.numero-result-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+}

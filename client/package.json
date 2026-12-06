@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "check:layout": "node scripts/layout-check.mjs",
+    "check:layout:docker": "node scripts/layout-docker.mjs",
     "check:layout:install": "playwright install chromium webkit",
     "preview": "vite preview"
   },

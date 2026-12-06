@@ -53,6 +53,9 @@ export interface GameModule {
   /** Called when returning to lobby; clears round state while preserving scores. */
   resetToLobby(ctx: GameRoomContext): void;
 
+  /** Optional: called when the room is disposed (e.g. to clear timers). */
+  onDispose?(): void;
+
   /** Handles game-specific client actions routed via "game_action". */
   handleAction(
     ctx: GameRoomContext,

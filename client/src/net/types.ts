@@ -107,6 +107,75 @@ export interface ImpostorSnapshot {
   result: ImpostorResultSnapshot;
 }
 
+export type NumeroSubPhase = "idle" | "assignment" | "playing" | "results";
+
+export type NumeroEndReason =
+  | ""
+  | "all_guessed"
+  | "max_rounds"
+  | "not_enough_players";
+
+export interface NumeroConfigSnapshot {
+  themeId: string;
+  customLabel: string;
+  minNumber: number;
+  maxNumber: number;
+  pointsCorrect: number;
+  pointsWrong: number;
+  turnSeconds: number;
+  maxRounds: number;
+}
+
+export interface NumeroThemeSnapshot {
+  id: string;
+  label: string;
+  suggestedMin: number;
+  suggestedMax: number;
+}
+
+export interface NumeroLastGuessSnapshot {
+  seq: number;
+  sessionId: string;
+  name: string;
+  correct: boolean;
+  value: number;
+}
+
+export interface NumeroResultEntrySnapshot {
+  sessionId: string;
+  name: string;
+  number: number;
+  assignerSessionId: string;
+  assignerName: string;
+  attempts: number;
+  guessed: boolean;
+  score: number;
+}
+
+export interface NumeroSnapshot {
+  subPhase: NumeroSubPhase;
+  config: NumeroConfigSnapshot;
+  themes: NumeroThemeSnapshot[];
+  themeLabel: string;
+  playerIds: string[];
+  submittedIds: string[];
+  totalQuestions: number;
+  retiredIds: string[];
+  attempts: Record<string, number>;
+  currentTurnSessionId: string;
+  turnNumber: number;
+  currentRound: number;
+  turnSecondsTotal: number;
+  turnDeadline: number;
+  serverTime: number;
+  asked: boolean;
+  nextConfirmedIds: string[];
+  nextNeeded: number;
+  lastGuess: NumeroLastGuessSnapshot;
+  endReason: NumeroEndReason;
+  results: NumeroResultEntrySnapshot[];
+}
+
 export interface PartyRoomSnapshot {
   roomCode: string;
   phase: RoomPhase;
@@ -117,6 +186,7 @@ export interface PartyRoomSnapshot {
   playersById: Record<string, PlayerSnapshot>;
   games: GameCatalogSnapshot[];
   impostor: ImpostorSnapshot;
+  numero: NumeroSnapshot;
 }
 
 export interface ImpostorPrivateState {
@@ -126,6 +196,28 @@ export interface ImpostorPrivateState {
   secret?: string;
   myEntries?: string[];
 }
+
+export interface NumeroNumberEntry {
+  sessionId: string;
+  name: string;
+  number: number;
+}
+
+export interface NumeroPrivateState {
+  gameId: "el-numero";
+  subPhase: NumeroSubPhase;
+  targetSessionId?: string;
+  targetName?: string;
+  submitted?: boolean;
+  submittedNumber?: number | null;
+  myQuestions?: string[];
+  numbers?: NumeroNumberEntry[];
+  retired?: boolean;
+  isMyTurn?: boolean;
+  suggestions?: string[];
+}
+
+export type GamePrivateState = ImpostorPrivateState | NumeroPrivateState;
 
 export interface ServerErrorPayload {
   code?: string;

@@ -19,6 +19,7 @@ interface ImpostorSubmissionScreenProps {
   roomState: PartyRoomSnapshot;
   mySessionId: string;
   privateState: ImpostorPrivateState | null;
+  entryFeedback?: string | null;
   onSubmitEntry: (text: string) => void;
   onRemoveEntry: (text: string) => void;
   onUpdateConfig: (patch: Record<string, unknown>) => void;
@@ -125,6 +126,7 @@ export function ImpostorSubmissionScreen({
   roomState,
   mySessionId,
   privateState,
+  entryFeedback = null,
   onSubmitEntry,
   onRemoveEntry,
   onUpdateConfig,
@@ -175,6 +177,7 @@ export function ImpostorSubmissionScreen({
             removeLabelPrefix="Quitar"
             statusMessage={status.message}
             statusTone={status.tone}
+            externalFeedback={entryFeedback}
             onSubmit={onSubmitEntry}
             onRemove={onRemoveEntry}
           />

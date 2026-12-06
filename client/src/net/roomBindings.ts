@@ -1,6 +1,8 @@
 import type { Room } from "@colyseus/sdk";
+import { parseNumeroPrivateState } from "./numeroPrivate.ts";
 import { extractRoomSnapshot } from "./snapshot.ts";
 import type {
+  GamePrivateState,
   ImpostorPrivateState,
   PartyRoomSnapshot,
   ServerErrorPayload,
@@ -9,8 +11,8 @@ import type {
 export interface RoomBindingCallbacks {
   isCurrentRoom: (room: Room<any, any>) => boolean;
   onState: (room: Room<any, any>, snapshot: PartyRoomSnapshot) => void;
-  onPrivateState: (privateState: ImpostorPrivateState) => void;
-  onServerError: (message: string) => void;
+  onPrivateState: (privateState: GamePrivateState) => void;
+  onServerError: (message: string, code: string | null) => void;
   onDrop: () => void;
   onReconnect: (room: Room<any, any>) => void;
   onLeave: (room: Room<any, any>, code: number) => void;
@@ -64,7 +66,8 @@ export function bindRoomHandlers(
 
   room.onMessage("private_state", (payload: unknown) => {
     if (!callbacks.isCurrentRoom(room)) return;
-    const parsed = parseImpostorPrivateState(payload);
+    const parsed =
+      parseImpostorPrivateState(payload) ?? parseNumeroPrivateState(payload);
     if (parsed) {
       callbacks.onPrivateState(parsed);
     }
@@ -76,7 +79,10 @@ export function bindRoomHandlers(
       typeof payload?.message === "string" && payload.message.trim().length > 0
         ? payload.message
         : "No se pudo completar esa acción.";
-    callbacks.onServerError(message);
+    callbacks.onServerError(
+      message,
+      typeof payload?.code === "string" ? payload.code : null,
+    );
   });
 
   room.onDrop(() => {

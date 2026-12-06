@@ -7,6 +7,7 @@ import "./styles/components.css";
 import "./styles/forms.css";
 import "./styles/screens.css";
 import "./styles/impostor.css";
+import "./styles/numero.css";
 import App from "./App.tsx";
 
 createRoot(document.getElementById("root")!).render(

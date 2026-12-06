@@ -1,20 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
+import { joinPlayer } from "./layout-common.mjs";
+import { runNumeroFlow } from "./layout-numero.mjs";
 import {
   ARTIFACTS_DIR,
   resolveSelectedEngines,
   startServerIfNeeded,
   verifyScreen,
 } from "./layout-helpers.mjs";
-
-async function joinPlayer(page, baseUrl, name, roomCode) {
-  await page.goto(baseUrl, { waitUntil: "networkidle" });
-  await page.getByRole("tab", { name: "Unirse a sala" }).click();
-  await page.locator("#player-name-input").fill(name);
-  await page.locator("#room-code-input").fill(roomCode);
-  await page.getByRole("button", { name: "Unirse a sala" }).click();
-  await page.locator(".room-code-big").waitFor({ state: "visible" });
-}
 
 async function submitWord(page, word) {
   await page.locator("#secret-entry-input").waitFor({ state: "visible" });
@@ -46,6 +39,7 @@ async function runSubmissionStep(runCtx, players) {
 
   await submitWord(ana.page, "Esta frase tiene cinco palabras");
   await ana.page.locator('.banner-danger[role="alert"]').waitFor({ state: "visible" });
+  await ana.page.locator(".field-error-inline").waitFor({ state: "visible" });
   const chipCount = await ana.page.locator(".chip-removable").count();
   if (chipCount < 4) {
     throw new Error(`Expected >= 4 removable chips on submission screen, got ${chipCount}`);
@@ -137,12 +131,19 @@ async function runEngineSuite(engineConfig, baseUrl) {
   let browser = null;
   try {
     browser = await engineConfig.launcher.launch({ headless: true });
-    const players = [];
-    for (const name of ["Ana", "Bruno", "Carla"]) {
-      const context = await browser.newContext(engineConfig.contextOptions);
-      players.push({ name, context, page: await context.newPage() });
+    for (const flow of [
+      { name: "impostor", run: runGameFlow },
+      { name: "numero", run: runNumeroFlow },
+    ]) {
+      console.log(`--- [${engineConfig.name}] flow: ${flow.name}`);
+      const players = [];
+      for (const name of ["Ana", "Bruno", "Carla"]) {
+        const context = await browser.newContext(engineConfig.contextOptions);
+        players.push({ name, context, page: await context.newPage() });
+      }
+      await flow.run(runCtx, players, baseUrl);
+      await Promise.all(players.map((p) => p.context.close()));
     }
-    await runGameFlow(runCtx, players, baseUrl);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     console.error(`[${engineConfig.name}] FAIL runtime: ${message}`);

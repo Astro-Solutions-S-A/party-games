@@ -1,4 +1,5 @@
 import { ArraySchema, MapSchema, Schema, type } from "@colyseus/schema";
+import { NumeroState } from "../games/numero/NumeroState.js";
 import { ImpostorState } from "../games/impostor/ImpostorState.js";
 
 export type RoomPhase = "lobby" | "config" | "round" | "vote" | "results";
@@ -29,4 +30,5 @@ export class PartyRoomState extends Schema {
   @type({ map: PlayerState }) players = new MapSchema<PlayerState>();
   @type([GameCatalogItem]) games = new ArraySchema<GameCatalogItem>();
   @type(ImpostorState) impostor = new ImpostorState();
+  @type(NumeroState) numero = new NumeroState();
 }

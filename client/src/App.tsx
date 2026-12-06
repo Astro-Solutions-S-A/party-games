@@ -5,6 +5,9 @@ import { Button } from "./components/Button.tsx";
 import { Card } from "./components/Card.tsx";
 import { MessageBanners } from "./components/MessageBanners.tsx";
 import { ImpostorGameView } from "./games/impostor/ImpostorGameView.tsx";
+import { NumeroGameView } from "./games/numero/NumeroGameView.tsx";
+import { entryFeedbackFor } from "./net/inlineFeedback.ts";
+import type { PartyRoomSnapshot } from "./net/types.ts";
 import { usePartyRoom, type UsePartyRoomResult } from "./net/partyClient.ts";
 import { HomeScreen } from "./screens/HomeScreen.tsx";
 import { LobbyScreen } from "./screens/LobbyScreen.tsx";
@@ -60,9 +63,12 @@ function ActiveRoomBody({ party }: { party: UsePartyRoomResult }) {
     );
   }
 
+  const entryFeedback = entryFeedbackFor(party.errorMessage, party.errorCode);
+
   if (roomState.selectedGameId === "impostor") {
     const activePrivateState =
-      privateState && privateState.roundNumber === roomState.roundNumber
+      privateState?.gameId === "impostor" &&
+      privateState.roundNumber === roomState.roundNumber
         ? privateState
         : null;
     return (
@@ -70,6 +76,22 @@ function ActiveRoomBody({ party }: { party: UsePartyRoomResult }) {
         roomState={roomState}
         mySessionId={sessionId}
         privateState={activePrivateState}
+        entryFeedback={entryFeedback}
+        onSendGameAction={party.sendGameAction}
+        onNewRound={party.newRound}
+        onOpenConfig={party.openConfig}
+        onReturnToLobby={party.returnToLobby}
+      />
+    );
+  }
+
+  if (roomState.selectedGameId === "el-numero") {
+    return (
+      <NumeroGameView
+        roomState={roomState}
+        mySessionId={sessionId}
+        privateState={privateState}
+        entryFeedback={entryFeedback}
         onSendGameAction={party.sendGameAction}
         onNewRound={party.newRound}
         onOpenConfig={party.openConfig}
@@ -120,6 +142,14 @@ function RoomTopSlot({
       />
     </>
   );
+}
+
+function screenKeyFor(roomState: PartyRoomSnapshot): string {
+  const subPhase =
+    roomState.selectedGameId === "el-numero"
+      ? `numero-${roomState.numero.subPhase}`
+      : roomState.impostor.subPhase;
+  return `${roomState.phase}-${subPhase}`;
 }
 
 export default function App() {
@@ -175,7 +205,7 @@ export default function App() {
         />
       }
       topSlot={<RoomTopSlot party={party} showScoreboard={showScoreboard} />}
-      screenKey={`${roomState.phase}-${roomState.impostor.subPhase}`}
+      screenKey={screenKeyFor(roomState)}
     >
       <ActiveRoomBody party={party} />
     </AppShell>

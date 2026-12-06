@@ -11,7 +11,7 @@ party-games/
 └── README.md
 ```
 
-- **`server/`**: expone la sala Colyseus `"party"` (puerto por defecto `2567`), gestiona los códigos únicos de 4 letras, la reconexión con periodo de gracia de 60 s, el traspaso de anfitrión y la lógica autoritativa de cada juego (actualmente **Impostor**; **El número** y **La Onda** aparecen como *Próximamente*). En producción también sirve los archivos estáticos compilados de `client/dist` desde el mismo origen y puerto.
+- **`server/`**: expone la sala Colyseus `"party"` (puerto por defecto `2567`), gestiona los códigos únicos de 4 letras, la reconexión con periodo de gracia de 60 s, el traspaso de anfitrión y la lógica autoritativa de cada juego (actualmente **Impostor** y **El número**; **La Onda** aparece como *Próximamente*). En producción también sirve los archivos estáticos compilados de `client/dist` desde el mismo origen y puerto.
 - **`client/`**: interfaz móvil (360 px+) en español con persistencia de token de reconexión en `localStorage`.
 
 ## Requisitos
@@ -77,6 +77,7 @@ Las pruebas unitarias del servidor (`vitest`) cubren:
 - Manejo de empates en votación (segunda votación solo entre empatados; segundo empate no expulsa a nadie).
 - Regla de mayoría de jugadores conectados para abrir votación.
 - Reconexión conservando asiento y puntaje dentro del periodo de gracia y liberación al expirar.
+- **El número** (`server/test/numero*.test.ts`): derangement de asignaciones, validación de configuración y rango, fase de asignación y pozo de preguntas, rotación de turnos y quórum de «Siguiente», puntaje de aciertos/fallos, fin de partida y garantía de que nadie recibe su propio número.
 
 ### Verificación automática de layout móvil (Chromium + WebKit)
 
@@ -93,11 +94,20 @@ Después de compilar cliente y servidor (`cd client && npm run build && cd ../se
 cd client && npm run check:layout
 ```
 
-El script ejecuta el flujo completo dos veces —en **Chromium** con perfil Android (`Pixel 7`, `360×640`) y en **WebKit** con perfil iPhone (`iPhone 13 Mini`, `375×629`)— validando en cada pantalla (`home`, `lobby`, `config`, `submission`, `turns`, confirmación de salida en header, `voting`, `revote`, `impostor-guess` y `results`) la consistencia de `--page-gutter`, ausencia de desbordamiento horizontal, transiciones asentadas y ajuste del encabezado. Guarda las capturas PNG en `layout-artifacts/chromium/` y `layout-artifacts/webkit/` (ignorado por Git).
+El script ejecuta el flujo completo dos veces —en **Chromium** con perfil Android (`Pixel 7`, `360×640`) y en **WebKit** con perfil iPhone (`iPhone 13 Mini`, `375×629`)— validando en cada pantalla de **Impostor** (`home`, `lobby`, `config`, `submission`, `turns`, confirmación de salida en header, `voting`, `revote`, `impostor-guess` y `results`) y de **El número** (`config` como anfitrión y como jugador, `assignment` con error inline de preguntas, `play` como jugador en turno, con formulario de adivinar, como observador y tras recargar, resultado de intento acertado y fallido, y `results`) la consistencia de `--page-gutter`, ausencia de desbordamiento horizontal, transiciones asentadas y ajuste del encabezado. Guarda las capturas PNG en `layout-artifacts/chromium/` y `layout-artifacts/webkit/` (ignorado por Git).
 
 Opcionalmente puedes apuntar a un servidor ya levantado con `LAYOUT_CHECK_URL=http://localhost:2567` o filtrar motores con `LAYOUT_CHECK_ENGINES=chromium` (por defecto ejecuta `chromium,webkit`).
 
-> **Nota para distribuciones Linux no basadas en Ubuntu (p. ej. Arch Linux):** si faltan las librerías de sistema de Ubuntu requeridas por Playwright WebKit (`libicu74` / `libxml2.so.2`), puedes ejecutar la verificación dentro de un contenedor Docker usando la imagen oficial `mcr.microsoft.com/playwright`.
+### `check:layout:docker` (hosts sin librerías de WebKit)
+
+En distribuciones como Arch Linux faltan las librerías de sistema que requiere Playwright WebKit (`libicu74` / `libxml2.so.2`). Con Docker instalado, compila el servidor y ejecuta la verificación completa (Chromium + WebKit) dentro del contenedor oficial de Playwright:
+
+```bash
+cd server && npm run build && cd ../client && npm run build
+npm run check:layout:docker
+```
+
+El script usa la imagen `mcr.microsoft.com/playwright:v<versión>-noble`, donde `<versión>` es la versión de Playwright instalada en `client/` (hoy `1.65.2`), monta el repositorio en `/work` y ejecuta `scripts/layout-check.mjs` con tu usuario, de modo que las capturas quedan en `layout-artifacts/`. El servidor se inicia dentro del contenedor desde `server/dist`. Respeta `LAYOUT_CHECK_ENGINES` y permite cambiar la imagen con `LAYOUT_DOCKER_IMAGE`.
 
 ## Verificación manual: partida completa de Impostor con 3 pestañas
 
@@ -107,7 +117,7 @@ Con el servidor y el cliente corriendo (en desarrollo `http://localhost:5173`, o
    - **Pestaña 1 (Anfitrión):** en *Crear sala*, ingresa un nombre (ej. `Ana`) y pulsa **Crear sala**. Anota el código de 4 letras que aparece en el lobby.
    - *(Opcional — validación de errores):* en la Pestaña 2 prueba unirte con un código inexistente (debe mostrar error en español) y luego con el código real usando el nombre `Ana` (debe rechazar nombre duplicado).
    - **Pestaña 2 y Pestaña 3:** en *Unirse a sala*, ingresa `Bruno` y `Carla` junto con el código de 4 letras.
-   - Verifica que en la Pestaña 1 aparecen los 3 jugadores, el catálogo muestra **Impostor** habilitado y **El número** / **La Onda** deshabilitados (*Próximamente*), y el botón **Empezar partida** se habilita al llegar a 3 conectados.
+   - Verifica que en la Pestaña 1 aparecen los 3 jugadores, el catálogo muestra **Impostor** y **El número** habilitados y **La Onda** deshabilitado (*Próximamente*), y el botón **Empezar partida** se habilita al llegar a 3 conectados.
 
 2. **Configuración y envío de palabras**
    - En la Pestaña 1 pulsa **Empezar partida**. Ajusta (si quieres) la categoría predeterminada, el modo (*Respaldo* o *Complemento*) o los puntajes y pulsa **Comenzar ronda**.
@@ -127,3 +137,14 @@ Con el servidor y el cliente corriendo (en desarrollo `http://localhost:5173`, o
 5. **Reconexión (dentro de 60 s)**
    - En cualquier fase activa (por ejemplo, en turnos o votación), recarga (`F5`) una de las pestañas.
    - Verifica que se reconecta automáticamente usando el token guardado en `localStorage`, mantiene su nombre, puntaje, rol y aterriza en la pantalla actual de la partida.
+
+## Cómo jugar «El número»
+
+Juego para 3 o más jugadores en el que cada uno debe adivinar un número que **todos ven menos él**. Las preguntas se responden de viva voz: la app no recoge respuestas.
+
+1. **Configuración (anfitrión).** En la sala, el anfitrión elige **El número** y pulsa **Empezar partida**. Define el tema (*Edad*, *Precio en colones*, *Nota del 1 al 10* o *Personalizado* con nombre libre), el rango de números (mínimo menor que máximo; por defecto 1–100), los puntos por acertar, los puntos que se restan por fallar, los segundos por turno y el máximo de rondas. El tema se muestra en todas las pantallas de la partida.
+2. **Asignación.** El servidor le asigna a cada jugador *otro* jugador al que le dará un número dentro del rango. Además, cada uno puede añadir preguntas opcionales (hasta 10) al pozo de sugerencias. La partida empieza cuando todos los jugadores conectados asignaron su número.
+3. **Juego.** Cada jugador ve los números de los demás, nunca el suyo. Los turnos rotan entre quienes aún no adivinaron. El jugador en turno ve el tema, el rango, el cronómetro y hasta 3 preguntas sugeridas al azar, y elige:
+   - **Ya pregunté:** terminó de preguntar en voz alta. El turno avanza cuando la mayoría de los demás jugadores conectados confirma **Siguiente**, o al agotarse el tiempo.
+   - **Adivinar:** escribe un número en lugar de preguntar. Si acierta, suma puntos y deja de adivinar (sigue respondiendo a los demás); si falla, se le restan puntos y el turno termina.
+4. **Fin.** La partida termina cuando todos adivinaron o se alcanza el máximo de rondas. La pantalla de resultados muestra el número de cada jugador, quién se lo asignó, sus intentos y su puntaje. El anfitrión puede iniciar otra partida, abrir la configuración o volver a la sala.
