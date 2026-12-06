@@ -53,3 +53,10 @@ export function readNumberMap(raw: unknown): Record<string, number> {
   }
   return result;
 }
+
+export function readObjectList(raw: unknown): Record<string, unknown>[] {
+  if (!raw || typeof raw !== "object") return [];
+  const iterable = raw as Iterable<Record<string, unknown>>;
+  if (typeof iterable[Symbol.iterator] !== "function") return [];
+  return Array.from(iterable);
+}

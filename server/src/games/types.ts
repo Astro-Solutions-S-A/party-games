@@ -73,6 +73,9 @@ export interface GameModule {
   /** Pushes the current private view to a specific connected player. */
   syncPrivateStateForPlayer(ctx: GameRoomContext, sessionId: string): void;
 
+  /** Optional: called when a new player joins the room (e.g. mid-match spectator tracking). */
+  onPlayerJoined?(ctx: GameRoomContext, sessionId: string): void;
+
   /** Lifecycle hooks so games can re-evaluate turns, quorums, and win conditions. */
   onPlayerDropped(ctx: GameRoomContext, sessionId: string): void;
   onPlayerReconnected(ctx: GameRoomContext, sessionId: string): void;

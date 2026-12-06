@@ -1,3 +1,7 @@
+import {
+  DEFAULT_GRACE_MS,
+  DEFAULT_RESULT_WINDOW_MS,
+} from "../../shared/TurnTimer.js";
 import { shuffleArray } from "../../shared/utils.js";
 import type { GameRoomContext } from "../../types.js";
 import type { NumeroRuntime } from "../NumeroRuntime.js";
@@ -7,9 +11,9 @@ import { finishGame } from "./resultsPhase.js";
 
 const MAX_SUGGESTIONS = 3;
 /** ADR-012: grace for the player in turn to return after a disconnect. */
-export const GRACE_MS = 15_000;
+export const GRACE_MS = DEFAULT_GRACE_MS;
 /** ADR-012/013: the guess result is shown this long before the next turn clock starts. */
-export const RESULT_WINDOW_MS = 8_000;
+export const RESULT_WINDOW_MS = DEFAULT_RESULT_WINDOW_MS;
 
 export function beginPlay(ctx: GameRoomContext, runtime: NumeroRuntime): void {
   const numero = ctx.state.numero;
@@ -53,51 +57,31 @@ export function startTurn(ctx: GameRoomContext, runtime: NumeroRuntime, delayMs 
   if (current !== "") {
     numero.currentTurnSessionId = current;
     numero.turnNumber = runtime.turnRotation.getTurnNumber();
-    numero.turnSecondsTotal = numero.config.turnSeconds;
-    numero.serverTime = Date.now();
     runtime.suggestions = shuffleArray(
       runtime.questions.map((q) => q.text),
       ctx.random,
     ).slice(0, MAX_SUGGESTIONS);
-    if (delayMs > 0) {
-      numero.turnStartsAt = numero.serverTime + delayMs;
-      const timer = setTimeout(() => runTurnClock(ctx, runtime, current), delayMs);
-      timer.unref?.();
-      runtime.timer = timer;
-    } else {
-      armTurnClock(ctx, runtime, current);
-    }
+    runtime.turnTimer.startTurn(numero, {
+      durationSeconds: numero.config.turnSeconds,
+      delayMs,
+      canArm: () =>
+        numero.subPhase === "playing" && numero.currentTurnSessionId === current,
+      onArmed: (wasDelayed) => {
+        if (!ctx.isPlayerConnected(current)) {
+          startGrace(ctx, runtime);
+        }
+        evaluateNextQuorum(ctx, runtime);
+        if (wasDelayed) {
+          runtime.syncPrivateStateToAllConnected(ctx);
+        }
+      },
+      onTimeout: () => onTurnTimeout(ctx, runtime, current),
+    });
   }
-  runtime.syncPrivateStateToAllConnected(ctx);
-}
-
-function armTurnClock(ctx: GameRoomContext, runtime: NumeroRuntime, holder: string): void {
-  const numero = ctx.state.numero;
-  numero.turnStartsAt = 0;
-  numero.serverTime = Date.now();
-  numero.turnDeadline = numero.serverTime + numero.config.turnSeconds * 1000;
-  const timer = setTimeout(() => onTurnTimeout(ctx, runtime, holder), numero.config.turnSeconds * 1000);
-  timer.unref?.();
-  runtime.timer = timer;
-  if (!ctx.isPlayerConnected(holder)) {
-    startGrace(ctx, runtime);
-  }
-  evaluateNextQuorum(ctx, runtime);
-}
-
-/** The result window ended: the holder's clock starts now. */
-function runTurnClock(ctx: GameRoomContext, runtime: NumeroRuntime, holder: string): void {
-  runtime.timer = null;
-  const numero = ctx.state.numero;
-  if (numero.subPhase !== "playing" || numero.currentTurnSessionId !== holder) {
-    return;
-  }
-  armTurnClock(ctx, runtime, holder);
   runtime.syncPrivateStateToAllConnected(ctx);
 }
 
 function onTurnTimeout(ctx: GameRoomContext, runtime: NumeroRuntime, turnOwner: string): void {
-  runtime.timer = null;
   const numero = ctx.state.numero;
   if (numero.subPhase === "playing" && numero.currentTurnSessionId === turnOwner) {
     // A turn that ends while its holder is disconnected is not counted as used.
@@ -109,25 +93,26 @@ function onTurnTimeout(ctx: GameRoomContext, runtime: NumeroRuntime, turnOwner: 
 export function startGrace(ctx: GameRoomContext, runtime: NumeroRuntime): void {
   const numero = ctx.state.numero;
   const holder = numero.currentTurnSessionId;
-  if (holder === "" || runtime.graceTimer !== null || numero.turnStartsAt > 0) {
+  if (holder === "") {
     return;
   }
-  const deadline = Math.min(Date.now() + GRACE_MS, numero.turnDeadline);
-  numero.graceDeadline = deadline;
-  const timer = setTimeout(() => {
-    runtime.graceTimer = null;
-    if (numero.subPhase === "playing" && numero.currentTurnSessionId === holder && !ctx.isPlayerConnected(holder)) {
-      advanceTurn(ctx, runtime, false);
-    }
-  }, Math.max(0, deadline - Date.now()));
-  timer.unref?.();
-  runtime.graceTimer = timer;
+  runtime.turnTimer.startGrace(numero, {
+    graceMs: GRACE_MS,
+    onExpire: () => {
+      if (
+        numero.subPhase === "playing" &&
+        numero.currentTurnSessionId === holder &&
+        !ctx.isPlayerConnected(holder)
+      ) {
+        advanceTurn(ctx, runtime, false);
+      }
+    },
+  });
 }
 
 /** The holder came back in time: same turn, same deadline. */
 export function endGrace(ctx: GameRoomContext, runtime: NumeroRuntime): void {
-  runtime.clearGrace();
-  ctx.state.numero.graceDeadline = 0;
+  runtime.turnTimer.endGrace(ctx.state.numero);
 }
 
 /**

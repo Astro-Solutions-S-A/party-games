@@ -9,10 +9,12 @@ interface NumeroThemeBarProps {
 /** Theme label + range, rendered on every El número screen. */
 export function NumeroThemeBar({ numero, extra }: NumeroThemeBarProps) {
   return (
-    <div className="numero-theme-bar" aria-label="Tema de la partida">
-      <div className="numero-theme-main">
+    <div className="match-bar numero-theme-bar" aria-label="Tema de la partida">
+      <div className="match-bar-main">
         <span className="section-eyebrow">Tema</span>
-        <strong className="numero-theme-label">{themeLabelOf(numero)}</strong>
+        <strong className="match-bar-title numero-theme-label">
+          {themeLabelOf(numero)}
+        </strong>
       </div>
       <div className="badge-row">
         <span className="pill pill-muted">{formatRange(numero)}</span>

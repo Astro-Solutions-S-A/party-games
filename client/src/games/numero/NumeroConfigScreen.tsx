@@ -1,6 +1,7 @@
 import { Button } from "../../components/Button.tsx";
 import { HostActionFooter } from "../../components/HostActionFooter.tsx";
 import type { PartyRoomSnapshot } from "../../net/types.ts";
+import { formatCount } from "../../utils/pluralize.ts";
 import { minPlayersOf } from "./numeroText.ts";
 import { NumeroRangeCard } from "./NumeroRangeCard.tsx";
 import { NumeroRulesCard } from "./NumeroRulesCard.tsx";
@@ -33,7 +34,10 @@ export function NumeroConfigScreen({
 
   return (
     <div className="stack-lg">
-      <NumeroThemeBar numero={numero} extra={`${connectedCount} listos`} />
+      <NumeroThemeBar
+        numero={numero}
+        extra={formatCount(connectedCount, "listo", "listos")}
+      />
       <NumeroThemeCard
         numero={numero}
         editable={isHost}

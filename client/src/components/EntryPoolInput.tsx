@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { formatCount } from "../utils/pluralize.ts";
 import { Button } from "./Button.tsx";
 
 export interface EntryPoolInputProps {
@@ -65,10 +66,10 @@ function buildPreviewHint(
   }
 
   if (pieces.length > 1) {
-    const base = `Se enviarán ${pieces.length} entradas por separado.`;
+    const base = `Se enviarán ${formatCount(pieces.length, "entrada", "entradas")} por separado.`;
     if (hasTooLong || hasTooManyWords) {
       return {
-        text: `${base} Alguna supera el máximo de ${maxEntryLength} caracteres o ${maxEntryWords} palabras.`,
+        text: `${base} Alguna supera el máximo de ${formatCount(maxEntryLength, "caracter", "caracteres")} o ${formatCount(maxEntryWords, "palabra", "palabras")}.`,
         tone: "warning",
       };
     }
@@ -86,13 +87,13 @@ function buildPreviewHint(
 
   if (hasTooLong) {
     return {
-      text: `Supera el máximo de ${maxEntryLength} caracteres.`,
+      text: `Supera el máximo de ${formatCount(maxEntryLength, "caracter", "caracteres")}.`,
       tone: "warning",
     };
   }
   if (hasTooManyWords) {
     return {
-      text: `Supera el máximo de ${maxEntryWords} palabras.`,
+      text: `Supera el máximo de ${formatCount(maxEntryWords, "palabra", "palabras")}.`,
       tone: "warning",
     };
   }

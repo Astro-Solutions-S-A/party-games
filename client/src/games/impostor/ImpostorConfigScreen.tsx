@@ -7,6 +7,7 @@ import type {
   ImpostorConfigSnapshot,
   PartyRoomSnapshot,
 } from "../../net/types.ts";
+import { formatCount } from "../../utils/pluralize.ts";
 
 interface ImpostorConfigScreenProps {
   roomState: PartyRoomSnapshot;
@@ -139,7 +140,9 @@ export function ImpostorConfigScreen({
             <span className="section-eyebrow">Impostor</span>
             <h2 className="card-title">Configuración de la partida</h2>
           </div>
-          <span className="pill pill-primary">{connectedCount} listos</span>
+          <span className="pill pill-primary">
+            {formatCount(connectedCount, "listo", "listos")}
+          </span>
         </div>
 
         <p className="muted-text">

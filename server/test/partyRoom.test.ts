@@ -20,8 +20,8 @@ describe("PartyRoom lobby, validation, and reconnection lifecycle", () => {
     expect(games[0].enabled).toBe(true);
     expect(games[1].enabled).toBe(true);
     expect(games[1].badge).toBe("");
-    expect(games[2].enabled).toBe(false);
-    expect(games[2].badge).toBe("Próximamente");
+    expect(games[2].enabled).toBe(true);
+    expect(games[2].badge).toBe("");
 
     // Empty name rejected
     expect(() => harness.join("p0", "   ")).toThrowError(ServerError);
@@ -36,10 +36,10 @@ describe("PartyRoom lobby, validation, and reconnection lifecycle", () => {
 
     const p2 = harness.join("p2", "Bruno");
 
-    // Disabled game cannot be selected
-    harness.send(p1, "select_game", { gameId: "la-onda" });
+    // Unknown game cannot be selected
+    harness.send(p1, "select_game", { gameId: "no-existe" });
     expect(harness.getLastMessage(p1, "error")).toMatchObject({
-      code: "GAME_DISABLED",
+      code: "UNKNOWN_GAME",
     });
     expect(harness.room.state.selectedGameId).toBe("impostor");
 

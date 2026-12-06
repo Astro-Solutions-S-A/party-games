@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { joinPlayer } from "./layout-common.mjs";
 import { runNumeroFlow } from "./layout-numero.mjs";
+import { runOndaFlow } from "./layout-onda.mjs";
 import {
   ARTIFACTS_DIR,
   resolveSelectedEngines,
@@ -138,6 +139,7 @@ async function runEngineSuite(engineConfig, baseUrl) {
     for (const flow of [
       { name: "impostor", run: runGameFlow },
       { name: "numero", run: runNumeroFlow },
+      { name: "onda", run: runOndaFlow },
     ]) {
       console.log(`--- [${engineConfig.name}] flow: ${flow.name}`);
       const players = [];

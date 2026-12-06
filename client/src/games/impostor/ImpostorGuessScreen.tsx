@@ -6,6 +6,7 @@ import type {
   ImpostorPrivateState,
   PartyRoomSnapshot,
 } from "../../net/types.ts";
+import { formatCount } from "../../utils/pluralize.ts";
 
 interface ImpostorGuessScreenProps {
   roomState: PartyRoomSnapshot;
@@ -107,7 +108,10 @@ export function ImpostorGuessScreen({
         </h2>
         <p className="muted-text">
           Tiene una última oportunidad: si adivina el secreto exacto, roba{" "}
-          <strong>{config.pointsImpostorSteal} puntos</strong>.
+          <strong>
+            {formatCount(config.pointsImpostorSteal, "punto", "puntos")}
+          </strong>
+          .
         </p>
         <VoteTallyChips tallies={lastVoteOutcome.tallies} />
       </Card>

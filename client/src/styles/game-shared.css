@@ -1,0 +1,63 @@
+/* Shared in-game header bar & turn timer styles */
+.match-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--primary-soft);
+  border: 1px solid var(--border);
+}
+
+.match-bar-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.match-bar .badge-row {
+  flex-wrap: wrap;
+}
+
+.match-bar-title {
+  font-size: var(--text-lg);
+  overflow-wrap: anywhere;
+}
+
+/* Turn timer */
+.turn-timer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.turn-timer-value {
+  font-size: var(--text-3xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.turn-timer-value.is-low {
+  color: var(--danger-text);
+}
+
+.turn-timer-track {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  overflow: hidden;
+}
+
+.turn-timer-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--primary);
+  transition: width 250ms linear;
+}
+
+.turn-timer-fill.is-low {
+  background: var(--danger);
+}

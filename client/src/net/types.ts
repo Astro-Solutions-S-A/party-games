@@ -1,3 +1,19 @@
+import type { OndaPrivateState, OndaStateSnapshot } from "./ondaTypes.ts";
+
+export type {
+  OndaBestGuessSnapshot,
+  OndaConfigSnapshot,
+  OndaEndReason,
+  OndaPrivateRole,
+  OndaPrivateState,
+  OndaResultEntrySnapshot,
+  OndaResultSnapshot,
+  OndaRevealGuessSnapshot,
+  OndaRevealSnapshot,
+  OndaStateSnapshot,
+  OndaSubPhase,
+} from "./ondaTypes.ts";
+
 export type RoomPhase = "lobby" | "config" | "round" | "vote" | "results";
 
 export type ImpostorSubPhase =
@@ -197,6 +213,7 @@ export interface PartyRoomSnapshot {
   games: GameCatalogSnapshot[];
   impostor: ImpostorSnapshot;
   numero: NumeroSnapshot;
+  onda: OndaStateSnapshot;
 }
 
 export interface ImpostorPrivateState {
@@ -228,7 +245,10 @@ export interface NumeroPrivateState {
   suggestions?: string[];
 }
 
-export type GamePrivateState = ImpostorPrivateState | NumeroPrivateState;
+export type GamePrivateState =
+  | ImpostorPrivateState
+  | NumeroPrivateState
+  | OndaPrivateState;
 
 export interface ServerErrorPayload {
   code?: string;

@@ -1,5 +1,6 @@
 import { Card } from "../../components/Card.tsx";
 import type { NumeroSnapshot } from "../../net/types.ts";
+import { formatCount } from "../../utils/pluralize.ts";
 import { describeValues, formatNumber } from "./numeroText.ts";
 import { NumeroRangeForm } from "./NumeroRangeForm.tsx";
 
@@ -19,7 +20,12 @@ export function NumeroRangeCard({ numero, editable, onUpdateConfig }: NumeroRang
       <div className="card-header">
         <h3 className="card-title">Rango y paso</h3>
         <span className="pill pill-primary" aria-label="Valores posibles">
-          {formatNumber(numero.possibleValues)} valores posibles
+          {formatCount(
+            numero.possibleValues,
+            "valor posible",
+            "valores posibles",
+            formatNumber(numero.possibleValues),
+          )}
         </span>
       </div>
       {fixed ? (

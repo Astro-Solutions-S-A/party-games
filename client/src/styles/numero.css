@@ -1,31 +1,4 @@
 /* El número */
-.numero-theme-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--primary-soft);
-  border: 1px solid var(--border);
-}
-
-.numero-theme-main {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.numero-theme-bar .badge-row {
-  flex-wrap: wrap;
-}
-
-.numero-theme-label {
-  font-size: var(--text-lg);
-  overflow-wrap: anywhere;
-}
-
 .numero-target {
   font-size: var(--text-lg);
   overflow-wrap: anywhere;
@@ -40,42 +13,6 @@
 .numero-range-fields .input {
   min-width: 0;
   width: 100%;
-}
-
-/* Timer */
-.numero-timer {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.numero-timer-value {
-  font-size: var(--text-3xl);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-
-.numero-timer-value.is-low {
-  color: var(--danger-text);
-}
-
-.numero-timer-track {
-  height: 8px;
-  border-radius: var(--radius-pill);
-  background: var(--bg-subtle);
-  overflow: hidden;
-}
-
-.numero-timer-fill {
-  height: 100%;
-  border-radius: var(--radius-pill);
-  background: var(--primary);
-  transition: width 250ms linear;
-}
-
-.numero-timer-fill.is-low {
-  background: var(--danger);
 }
 
 /* Numbers of the other players */

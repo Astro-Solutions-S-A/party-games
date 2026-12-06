@@ -18,6 +18,15 @@ export {
   pickNextActiveTurn,
 } from "./TurnRotation.js";
 export {
+  DEFAULT_GRACE_MS,
+  DEFAULT_RESULT_WINDOW_MS,
+  type StartGraceOptions,
+  type StartTurnTimerOptions,
+  type StartWindowOptions,
+  type TurnClockFields,
+  TurnTimer,
+} from "./TurnTimer.js";
+export {
   type CastVoteError,
   type CastVoteResult,
   type VoteResolution,

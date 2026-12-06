@@ -13,6 +13,7 @@ import type {
   VoteOutcomeSnapshot,
 } from "../../net/types.ts";
 import { ImpostorRoleCard } from "./ImpostorRoleCard.tsx";
+import { pluralize } from "../../utils/pluralize.ts";
 
 interface ImpostorTurnsScreenProps {
   roomState: PartyRoomSnapshot;
@@ -197,7 +198,7 @@ export function ImpostorTurnsScreen({
             <h3 className="card-title">¿Listos para votar?</h3>
             <span className="pill pill-primary">
               {impostor.voteRequestIds.length}/{impostor.voteRequestsNeeded}{" "}
-              necesarios
+              {pluralize(impostor.voteRequestsNeeded, "necesario", "necesarios")}
             </span>
           </div>
           <p className="muted-text">

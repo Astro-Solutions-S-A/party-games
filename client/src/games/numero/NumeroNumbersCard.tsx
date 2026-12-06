@@ -1,5 +1,6 @@
 import { Card } from "../../components/Card.tsx";
 import type { NumeroPrivateState, NumeroSnapshot } from "../../net/types.ts";
+import { formatCount } from "../../utils/pluralize.ts";
 import { formatNumber } from "./numeroText.ts";
 
 interface NumeroNumbersCardProps {
@@ -55,7 +56,7 @@ export function NumeroNumbersCard({
                       <span className="badge badge-success">Adivinó</span>
                     )}
                     <span className="badge badge-muted">
-                      {numero.attempts[id] ?? 0} intentos
+                      {formatCount(numero.attempts[id] ?? 0, "intento", "intentos")}
                     </span>
                   </div>
                 </div>

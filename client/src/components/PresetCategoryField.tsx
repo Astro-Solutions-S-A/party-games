@@ -1,4 +1,5 @@
 import type { PresetCategorySnapshot, PresetMode } from "../net/types.ts";
+import { formatCount } from "../utils/pluralize.ts";
 import { SegmentedControl } from "./SegmentedControl.tsx";
 
 const PRESET_MODE_OPTIONS: Array<{ value: PresetMode; label: string }> = [
@@ -49,14 +50,14 @@ export function PresetCategoryField({
           >
             {categories.map((cat) => (
               <option key={cat.id} value={cat.id}>
-                {cat.name} ({cat.entryCount} palabras)
+                {cat.name} ({formatCount(cat.entryCount, "palabra", "palabras")})
               </option>
             ))}
           </select>
         ) : (
           <div className="readonly-value">
             {selected
-              ? `${selected.name} (${selected.entryCount} palabras)`
+              ? `${selected.name} (${formatCount(selected.entryCount, "palabra", "palabras")})`
               : "Predeterminada"}
           </div>
         )}

@@ -1,5 +1,6 @@
 import { Card } from "../components/Card.tsx";
 import type { PlayerSnapshot } from "../net/types.ts";
+import { formatCount } from "../utils/pluralize.ts";
 
 interface ScoreboardProps {
   players: PlayerSnapshot[];
@@ -25,7 +26,7 @@ export function Scoreboard({
       <div className="card-header">
         <h3 className="card-title">{title}</h3>
         <span className="pill pill-muted">
-          {players.length} {players.length === 1 ? "jugador" : "jugadores"}
+          {formatCount(players.length, "jugador", "jugadores")}
         </span>
       </div>
 

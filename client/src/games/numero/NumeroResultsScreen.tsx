@@ -5,6 +5,7 @@ import type {
   NumeroResultEntrySnapshot,
   PartyRoomSnapshot,
 } from "../../net/types.ts";
+import { formatCount } from "../../utils/pluralize.ts";
 import {
   endReasonText,
   formatNumber,
@@ -39,7 +40,7 @@ function ResultRow({
           {entry.guessed ? "Adivinó" : "No adivinó"}
         </span>
         <span className="badge badge-muted">
-          {entry.attempts} {entry.attempts === 1 ? "intento" : "intentos"}
+          {formatCount(entry.attempts, "intento", "intentos")}
         </span>
         <span className="badge badge-amber">
           {entry.score > 0 ? "+" : ""}

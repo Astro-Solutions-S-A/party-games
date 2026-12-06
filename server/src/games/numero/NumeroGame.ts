@@ -177,7 +177,7 @@ export class NumeroGame implements GameModule {
       return;
     }
     if (wasCurrent) {
-      advanceTurn(ctx, this.runtime, false, Math.max(0, numero.turnStartsAt - Date.now()));
+      advanceTurn(ctx, this.runtime, false, this.runtime.turnTimer.remainingWindowMs(numero));
     } else {
       evaluateNextQuorum(ctx, this.runtime);
       this.runtime.syncPrivateStateToAllConnected(ctx);

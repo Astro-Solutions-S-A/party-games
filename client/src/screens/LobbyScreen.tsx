@@ -8,6 +8,7 @@ import {
   type PlayerListItem,
 } from "../components/PlayerList.tsx";
 import type { GameCatalogSnapshot, PartyRoomSnapshot } from "../net/types.ts";
+import { formatCount, pluralize } from "../utils/pluralize.ts";
 
 interface LobbyScreenProps {
   roomState: PartyRoomSnapshot;
@@ -90,7 +91,7 @@ function GameCatalogCard({
               <p className="game-card-desc">{game.description}</p>
               {game.enabled && (
                 <span className="game-card-meta">
-                  Mínimo {game.minPlayers} jugadores
+                  Mínimo {formatCount(game.minPlayers, "jugador", "jugadores")}
                 </span>
               )}
             </button>
@@ -124,11 +125,9 @@ function LobbyFooter({
       </Button>
       {missingPlayers > 0 && (
         <p className="muted-text text-center">
-          Se necesitan al menos {minPlayers} jugadores conectados (
-          {missingPlayers === 1
-            ? "falta 1 jugador"
-            : `faltan ${missingPlayers} jugadores`}
-          ).
+          Se necesitan al menos {formatCount(minPlayers, "jugador", "jugadores")}{" "}
+          conectados ({pluralize(missingPlayers, "falta", "faltan")}{" "}
+          {formatCount(missingPlayers, "jugador", "jugadores")}).
         </p>
       )}
     </HostActionFooter>
@@ -184,7 +183,7 @@ export function LobbyScreen({
         <div className="card-header">
           <h2 className="card-title">Jugadores</h2>
           <span className="pill pill-primary">
-            {connectedCount} conectados
+            {formatCount(connectedCount, "conectado", "conectados")}
           </span>
         </div>
         <PlayerList items={playerItems} />

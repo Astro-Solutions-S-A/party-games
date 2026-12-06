@@ -131,6 +131,7 @@ export class PartyRoom extends Room<{ state: PartyRoomState }> {
       this.state.hostSessionId = client.sessionId;
     }
 
+    this.activeGame.onPlayerJoined?.(this.gameContext, client.sessionId);
     this.activeGame.syncPrivateStateForPlayer(this.gameContext, client.sessionId);
   }
 

@@ -15,6 +15,7 @@ import type {
   VoteTallySnapshot,
 } from "./types.ts";
 import { extractNumero } from "./snapshotNumero.ts";
+import { extractOnda } from "./snapshotOnda.ts";
 import {
   readBoolean,
   readMapEntries,
@@ -221,5 +222,6 @@ export function extractRoomSnapshot(rawState: unknown): PartyRoomSnapshot {
       state.impostor as Record<string, unknown> | undefined,
     ),
     numero: extractNumero(state.numero as Record<string, unknown> | undefined),
+    onda: extractOnda(state.onda as Record<string, unknown> | undefined),
   };
 }

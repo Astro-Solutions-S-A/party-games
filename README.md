@@ -11,7 +11,7 @@ party-games/
 └── README.md
 ```
 
-- **`server/`**: expone la sala Colyseus `"party"` (puerto por defecto `2567`), gestiona los códigos únicos de 4 letras, la reconexión con periodo de gracia de 60 s, el traspaso de anfitrión y la lógica autoritativa de cada juego (actualmente **Impostor** y **El número**; **La Onda** aparece como *Próximamente*). En producción también sirve los archivos estáticos compilados de `client/dist` desde el mismo origen y puerto.
+- **`server/`**: expone la sala Colyseus `"party"` (puerto por defecto `2567`), gestiona los códigos únicos de 4 letras, la reconexión con periodo de gracia de 60 s, el traspaso de anfitrión y la lógica autoritativa de los 3 juegos disponibles (**Impostor**, **El número** y **La Onda**). En producción también sirve los archivos estáticos compilados de `client/dist` desde el mismo origen y puerto.
 - **`client/`**: interfaz móvil (360 px+) en español con persistencia de token de reconexión en `localStorage`.
 
 ## Requisitos
@@ -67,7 +67,7 @@ Abre `http://localhost:2567` en el navegador (o en los celulares dentro de la mi
 Desde la raíz del repositorio:
 
 ```bash
-cd server && npm test && npm run build && cd ../client && npm run lint && npm run build
+cd server && npm test && npm run build && cd ../client && npm test && npm run lint && npm run build
 ```
 
 Las pruebas unitarias del servidor (`vitest`) cubren:
@@ -78,6 +78,9 @@ Las pruebas unitarias del servidor (`vitest`) cubren:
 - Regla de mayoría de jugadores conectados para abrir votación.
 - Reconexión conservando asiento y puntaje dentro del periodo de gracia y liberación al expirar.
 - **El número** (`server/test/numero*.test.ts`): derangement de asignaciones, validación de configuración y rango, fase de asignación y pozo de preguntas, rotación de turnos y quórum de «Siguiente», puntaje de aciertos/fallos, fin de partida y garantía de que nadie recibe su propio número.
+- **La Onda** (`server/test/onda*.test.ts`): catálogo de espectros, privacidad del objetivo y posiciones bloqueadas antes de la revelación, cambio de espectro único, puntuación por cercanía y promedio del dador de pista, revelación de 8 s, gracia de 15 s, espectadores y mejor acierto de la partida.
+
+Las pruebas unitarias del cliente (`node --test`) cubren el helper compartido de pluralización en español (`client/src/utils/pluralize.test.ts`).
 
 ### Verificación automática de layout móvil (Chromium + WebKit)
 
@@ -94,7 +97,7 @@ Después de compilar cliente y servidor (`cd client && npm run build && cd ../se
 cd client && npm run check:layout
 ```
 
-El script ejecuta el flujo completo dos veces —en **Chromium** con perfil Android (`Pixel 7`, `360×640`) y en **WebKit** con perfil iPhone (`iPhone 13 Mini`, `375×629`)— validando en cada pantalla de **Impostor** (`home`, `lobby`, `config`, `submission`, `turns`, confirmación de salida en header, `voting`, `revote`, `impostor-guess` y `results`) y de **El número** (`config` sin flechas nativas en los campos numéricos, con tema con paso (*Precio en colones*), con tema personalizado y como jugador de solo lectura, `assignment` con error inline de preguntas, número asignado con opción de corregirlo y tras corregirlo, y vista de espectador, `play` como jugador en turno, con formulario de adivinar, como observador, como espectador, tras recargar y durante la gracia de desconexión del jugador en turno (y al volver), resultado de intento acertado y fallido, transición del resultado al siguiente turno, y `results` también como espectador) la consistencia de `--page-gutter`, ausencia de desbordamiento horizontal, transiciones asentadas y ajuste del encabezado. Guarda las capturas PNG en `layout-artifacts/chromium/` y `layout-artifacts/webkit/` (ignorado por Git).
+El script ejecuta el flujo completo dos veces —en **Chromium** con perfil Android (`Pixel 7`, `360×640`) y en **WebKit** con perfil iPhone (`iPhone 13 Mini`, `375×629`)— validando en cada pantalla de **Impostor** (`home`, `lobby`, `config`, `submission`, `turns`, confirmación de salida en header, `voting`, `revote`, `impostor-guess` y `results`), **El número** (`config` sin flechas nativas en los campos numéricos, con tema con paso (*Precio en colones*), con tema personalizado y como jugador de solo lectura, `assignment` con error inline de preguntas, número asignado con opción de corregirlo y tras corregirlo, y vista de espectador, `play` como jugador en turno, con formulario de adivinar, como observador, como espectador, tras recargar y durante la gracia de desconexión del jugador en turno (y al volver), resultado de intento acertado y fallido, transición del resultado al siguiente turno, y `results` también como espectador) y **La Onda** (`config`, vista del dador de pista con objetivo y cambio de espectro, adivinador moviendo el slider antes y después de fijar, espectador unido en curso, pantalla de revelación con marcas y puntos, y resultados finales con mejor acierto) la consistencia de `--page-gutter`, ausencia de desbordamiento horizontal, transiciones asentadas y ajuste del encabezado. Guarda las capturas PNG en `layout-artifacts/chromium/` y `layout-artifacts/webkit/` (ignorado por Git).
 
 Opcionalmente puedes apuntar a un servidor ya levantado con `LAYOUT_CHECK_URL=http://localhost:2567` o filtrar motores con `LAYOUT_CHECK_ENGINES=chromium` (por defecto ejecuta `chromium,webkit`).
 
@@ -117,7 +120,7 @@ Con el servidor y el cliente corriendo (en desarrollo `http://localhost:5173`, o
    - **Pestaña 1 (Anfitrión):** en *Crear sala*, ingresa un nombre (ej. `Ana`) y pulsa **Crear sala**. Anota el código de 4 letras que aparece en el lobby.
    - *(Opcional — validación de errores):* en la Pestaña 2 prueba unirte con un código inexistente (debe mostrar error en español) y luego con el código real usando el nombre `Ana` (debe rechazar nombre duplicado).
    - **Pestaña 2 y Pestaña 3:** en *Unirse a sala*, ingresa `Bruno` y `Carla` junto con el código de 4 letras.
-   - Verifica que en la Pestaña 1 aparecen los 3 jugadores, el catálogo muestra **Impostor** y **El número** habilitados y **La Onda** deshabilitado (*Próximamente*), y el botón **Empezar partida** se habilita al llegar a 3 conectados.
+   - Verifica que en la Pestaña 1 aparecen los 3 jugadores, el catálogo muestra **Impostor**, **El número** y **La Onda** habilitados, y el botón **Empezar partida** se habilita al llegar a 3 conectados.
 
 2. **Configuración y envío de palabras**
    - En la Pestaña 1 pulsa **Empezar partida**. Ajusta (si quieres) la categoría predeterminada, el modo (*Respaldo* o *Complemento*) o los puntajes y pulsa **Comenzar ronda**.
@@ -149,3 +152,20 @@ Juego para 3 o más jugadores en el que cada uno debe adivinar un número que **
    - **Adivinar:** escribe un número en lugar de preguntar. Si acierta, suma puntos y deja de adivinar (sigue respondiendo a los demás); si falla, se le restan puntos y el turno termina.
 4. **Espectadores.** Quien entra a la sala con una partida de El número en curso es **espectador** hasta la próxima partida: ve el tablero (los números de todos los jugadores, turnos y resultados), pero no recibe número, no asigna, no confirma «Siguiente» y no cuenta para el quórum. Aparece un aviso «Espectador».
 5. **Fin.** La partida termina cuando todos adivinaron o se alcanza el máximo de rondas. La pantalla de resultados muestra el número de cada jugador, quién se lo asignó, sus intentos y su puntaje. El anfitrión puede iniciar otra partida, abrir la configuración o volver a la sala.
+
+## Cómo jugar «La Onda»
+
+Juego de espectro al estilo *Wavelength* para 3 o más jugadores: en cada turno, una persona conoce la posición secreta (0–100) entre dos conceptos opuestos y da una pista en voz alta para que el resto acerque su indicador lo más posible.
+
+1. **Configuración (anfitrión).** En la sala, el anfitrión elige **La Onda** y pulsa **Empezar partida**. Define la cantidad de **Rondas** (1–5, por defecto 2; en cada ronda todos dan una pista una vez) y el **Tiempo por turno** (30–300 s, por defecto 90 s). El juego incluye más de 40 espectros en español (por ejemplo, *Frío ↔ Caliente*, *Sobrevalorado ↔ Infravalorado*).
+2. **Fase de pista.** Quien da la pista ve el espectro y su **objetivo secreto** (0–100) con las zonas de puntuación (puede ocultarlo para proteger su pantalla). Antes de iniciar el temporizador puede pulsar **Cambiar espectro** una sola vez por turno si el espectro no le convence. La pista se dice siempre **en voz alta** (no hay campo de texto); al terminar, pulsa **Ya di mi pista · Iniciar tiempo**.
+3. **Adivinar y fijar.** Al empezar el cronómetro, el resto de jugadores mueve el deslizador (0–100) libremente en su celular y pulsa **Fijar** cuando esté seguro. Las posiciones elegidas permanecen ocultas hasta la revelación; la pantalla solo muestra cuántos jugadores ya fijaron (`X de Y fijaron`).
+4. **Revelación (8 s) y puntuación.** Cuando todos fijan o se acaba el tiempo, se muestran durante **8 s** el objetivo, la marca de cada jugador con su nombre, distancia y puntos:
+   - `±3`: **4 puntos**
+   - `±8`: **3 puntos**
+   - `±15`: **2 puntos**
+   - `±25`: **1 punto**
+   - Más de 25 o sin fijar: **0 puntos**
+   - Quien dio la pista suma el **promedio redondeado** de los puntos que obtuvo el grupo en ese turno.
+5. **Desconexiones y espectadores.** Si quien da la pista se desconecta durante su turno, se abre una ventana de **15 s de gracia** (visible para el resto); si no vuelve a tiempo, el turno pasa al siguiente jugador sin contar como usado. Quien entra con una partida en curso participa como **espectador** (ve el espectro, el progreso y la revelación, sin dar pista ni fijar posición) y se suma como jugador en la siguiente partida.
+6. **Resultados.** Al completar todas las rondas, la pantalla de resultados muestra el marcador acumulado con los puntos de la partida y destaca el **Mejor acierto de la partida**. El anfitrión puede iniciar **Nueva partida**, volver a **Configuración** o **Volver a la sala de espera**.

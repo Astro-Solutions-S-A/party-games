@@ -13,6 +13,7 @@ import type {
   PlayerSnapshot,
 } from "../../net/types.ts";
 import { ImpostorRoleCard } from "./ImpostorRoleCard.tsx";
+import { pluralize } from "../../utils/pluralize.ts";
 
 interface ImpostorVotingScreenProps {
   roomState: PartyRoomSnapshot;
@@ -131,7 +132,7 @@ function VotingBallotCard({
           <h2 className="card-title">¿Quién es el impostor?</h2>
         </div>
         <span className="pill pill-primary">
-          {votedCount}/{eligibleCount} votos
+          {votedCount}/{eligibleCount} {pluralize(eligibleCount, "voto", "votos")}
         </span>
       </div>
 

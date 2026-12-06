@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "test": "node --test src/utils/pluralize.test.ts",
     "lint": "oxlint",
     "check:layout": "node scripts/layout-check.mjs",
     "check:layout:docker": "node scripts/layout-docker.mjs",

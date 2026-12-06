@@ -6,8 +6,11 @@ import "./styles/shell.css";
 import "./styles/components.css";
 import "./styles/forms.css";
 import "./styles/screens.css";
+import "./styles/game-shared.css";
 import "./styles/impostor.css";
 import "./styles/numero.css";
+import "./styles/spectrum.css";
+import "./styles/onda.css";
 import App from "./App.tsx";
 
 createRoot(document.getElementById("root")!).render(

@@ -10,6 +10,7 @@ import type {
   ImpostorPrivateState,
   PartyRoomSnapshot,
 } from "../../net/types.ts";
+import { formatCount, pluralize } from "../../utils/pluralize.ts";
 
 const MAX_ENTRIES_PER_PLAYER = 5;
 const MAX_ENTRY_LENGTH = 40;
@@ -78,8 +79,7 @@ function SubmissionStatusCard({
       <div className="card-header">
         <h3 className="card-title">Estado de los jugadores</h3>
         <span className="pill pill-muted">
-          {impostor.totalPoolEntries}{" "}
-          {impostor.totalPoolEntries === 1 ? "entrada" : "entradas"} en el pozo
+          {formatCount(impostor.totalPoolEntries, "entrada", "entradas")} en el pozo
         </span>
       </div>
       <PlayerList items={items} />
@@ -153,7 +153,8 @@ export function ImpostorSubmissionScreen({
             <h2 className="card-title">Aporta al pozo secreto</h2>
           </div>
           <span className="pill pill-primary">
-            {readyCount}/{connectedRoundIds.length} listos
+            {readyCount}/{connectedRoundIds.length}{" "}
+            {pluralize(connectedRoundIds.length, "listo", "listos")}
           </span>
         </div>
 

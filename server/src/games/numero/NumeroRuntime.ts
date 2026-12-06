@@ -1,5 +1,6 @@
 import { QuorumTracker } from "../shared/QuorumTracker.js";
 import { TurnRotation } from "../shared/TurnRotation.js";
+import { TurnTimer } from "../shared/TurnTimer.js";
 import type { GameRoomContext } from "../types.js";
 
 export interface AssignedNumber {
@@ -30,22 +31,14 @@ export class NumeroRuntime {
   readonly turnRotation = new TurnRotation();
   readonly nextQuorum = new QuorumTracker();
   readonly playedThisRound = new Set<string>();
-  timer: ReturnType<typeof setTimeout> | null = null;
-  graceTimer: ReturnType<typeof setTimeout> | null = null;
+  readonly turnTimer = new TurnTimer();
 
   clearGrace(): void {
-    if (this.graceTimer !== null) {
-      clearTimeout(this.graceTimer);
-      this.graceTimer = null;
-    }
+    this.turnTimer.endGrace();
   }
 
   clearTimer(): void {
-    this.clearGrace();
-    if (this.timer !== null) {
-      clearTimeout(this.timer);
-      this.timer = null;
-    }
+    this.turnTimer.clear();
   }
 
   clear(): void {

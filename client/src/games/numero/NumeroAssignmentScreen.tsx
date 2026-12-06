@@ -9,6 +9,7 @@ import type {
   NumeroPrivateState,
   PartyRoomSnapshot,
 } from "../../net/types.ts";
+import { formatCount } from "../../utils/pluralize.ts";
 import { describeValues, formatNumber, nameOf, type SendGameAction } from "./numeroText.ts";
 import { NumeroSpectatorBanner } from "./NumeroSpectatorBanner.tsx";
 import { NumeroNumberForm } from "./NumeroNumberForm.tsx";
@@ -115,8 +116,7 @@ function AssignmentStatusCard({
       <div className="card-header">
         <h3 className="card-title">Estado de los jugadores</h3>
         <span className="pill pill-muted">
-          {numero.totalQuestions}{" "}
-          {numero.totalQuestions === 1 ? "pregunta" : "preguntas"} en el pozo
+          {formatCount(numero.totalQuestions, "pregunta", "preguntas")} en el pozo
         </span>
       </div>
       <PlayerList items={items} />

@@ -6,6 +6,7 @@ import { Card } from "./components/Card.tsx";
 import { MessageBanners } from "./components/MessageBanners.tsx";
 import { ImpostorGameView } from "./games/impostor/ImpostorGameView.tsx";
 import { NumeroGameView } from "./games/numero/NumeroGameView.tsx";
+import { OndaGameView } from "./games/onda/OndaGameView.tsx";
 import { entryFeedbackFor } from "./net/inlineFeedback.ts";
 import type { PartyRoomSnapshot } from "./net/types.ts";
 import { usePartyRoom, type UsePartyRoomResult } from "./net/partyClient.ts";
@@ -100,6 +101,20 @@ function ActiveRoomBody({ party }: { party: UsePartyRoomResult }) {
     );
   }
 
+  if (roomState.selectedGameId === "la-onda") {
+    return (
+      <OndaGameView
+        roomState={roomState}
+        mySessionId={sessionId}
+        privateState={privateState}
+        onSendGameAction={party.sendGameAction}
+        onNewRound={party.newRound}
+        onOpenConfig={party.openConfig}
+        onReturnToLobby={party.returnToLobby}
+      />
+    );
+  }
+
   return (
     <UnavailableGameCard
       isHost={roomState.hostSessionId === sessionId}
@@ -148,7 +163,9 @@ function screenKeyFor(roomState: PartyRoomSnapshot): string {
   const subPhase =
     roomState.selectedGameId === "el-numero"
       ? `numero-${roomState.numero.subPhase}`
-      : roomState.impostor.subPhase;
+      : roomState.selectedGameId === "la-onda"
+        ? `onda-${roomState.onda.subPhase}`
+        : roomState.impostor.subPhase;
   return `${roomState.phase}-${subPhase}`;
 }
 
