@@ -21,12 +21,15 @@ export function NumeroNumbersCard({
   );
   const byId = new Map(numbers.map((entry) => [entry.sessionId, entry.number]));
   const retired = new Set(numero.retiredIds);
+  const isSpectator = !numero.playerIds.includes(mySessionId);
 
   return (
     <Card aria-label="Números de los demás">
       <div className="card-header">
         <h3 className="card-title">Números de los demás</h3>
-        <span className="pill pill-muted">Tú no ves el tuyo</span>
+        <span className="pill pill-muted">
+          {isSpectator ? "Espectador" : "Tú no ves el tuyo"}
+        </span>
       </div>
       {!privateState ? (
         <p className="muted-text">Cargando números…</p>

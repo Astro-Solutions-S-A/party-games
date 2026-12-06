@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "../../components/Button.tsx";
-import { isInRange, formatNumber, parseIntegerInput } from "./numeroText.ts";
+import { describeValues, isInRange, isOnStep, parseIntegerInput } from "./numeroText.ts";
 
 interface NumeroNumberFormProps {
   inputId: string;
@@ -8,6 +8,7 @@ interface NumeroNumberFormProps {
   submitLabel: string;
   min: number;
   max: number;
+  step: number;
   disabled?: boolean;
   onSubmit: (value: number) => void;
 }
@@ -19,6 +20,7 @@ export function NumeroNumberForm({
   submitLabel,
   min,
   max,
+  step,
   disabled = false,
   onSubmit,
 }: NumeroNumberFormProps) {
@@ -28,8 +30,8 @@ export function NumeroNumberForm({
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const value = parseIntegerInput(text);
-    if (value === null || !isInRange(value, min, max)) {
-      setError(`Escribe un entero entre ${formatNumber(min)} y ${formatNumber(max)}.`);
+    if (value === null || !isInRange(value, min, max) || !isOnStep(value, min, step)) {
+      setError(`Escribe un número ${describeValues(min, max, step)}.`);
       return;
     }
     setError(null);

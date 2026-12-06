@@ -1,10 +1,13 @@
 import { shuffleArray } from "../../shared/utils.js";
 import type { GameRoomContext } from "../../types.js";
 import type { NumeroRuntime } from "../NumeroRuntime.js";
+import { checkValue, describeValidValues } from "../themes.js";
 import { fillMissingNumbers } from "../numbers.js";
 import { finishGame } from "./resultsPhase.js";
 
 const MAX_SUGGESTIONS = 3;
+/** ADR-012: grace for the player in turn to return after a disconnect. */
+export const GRACE_MS = 15_000;
 
 export function beginPlay(ctx: GameRoomContext, runtime: NumeroRuntime): void {
   const numero = ctx.state.numero;
@@ -30,6 +33,7 @@ function clearTurn(ctx: GameRoomContext, runtime: NumeroRuntime): void {
   runtime.suggestions = [];
   numero.currentTurnSessionId = "";
   numero.turnDeadline = 0;
+  numero.graceDeadline = 0;
   numero.asked = false;
   numero.nextConfirmedIds.clear();
   numero.nextNeeded = 0;
@@ -62,8 +66,34 @@ function onTurnTimeout(ctx: GameRoomContext, runtime: NumeroRuntime, turnOwner: 
   runtime.timer = null;
   const numero = ctx.state.numero;
   if (numero.subPhase === "playing" && numero.currentTurnSessionId === turnOwner) {
-    advanceTurn(ctx, runtime, true);
+    // A turn that ends while its holder is disconnected is not counted as used.
+    advanceTurn(ctx, runtime, ctx.isPlayerConnected(turnOwner));
   }
+}
+
+/** The player in turn dropped: the timer keeps running; they have up to 15 s to return. */
+export function startGrace(ctx: GameRoomContext, runtime: NumeroRuntime): void {
+  const numero = ctx.state.numero;
+  const holder = numero.currentTurnSessionId;
+  if (holder === "" || runtime.graceTimer !== null) {
+    return;
+  }
+  const deadline = Math.min(Date.now() + GRACE_MS, numero.turnDeadline);
+  numero.graceDeadline = deadline;
+  const timer = setTimeout(() => {
+    runtime.graceTimer = null;
+    if (numero.subPhase === "playing" && numero.currentTurnSessionId === holder && !ctx.isPlayerConnected(holder)) {
+      advanceTurn(ctx, runtime, false);
+    }
+  }, Math.max(0, deadline - Date.now()));
+  timer.unref?.();
+  runtime.graceTimer = timer;
+}
+
+/** The holder came back in time: same turn, same deadline. */
+export function endGrace(ctx: GameRoomContext, runtime: NumeroRuntime): void {
+  runtime.clearGrace();
+  ctx.state.numero.graceDeadline = 0;
 }
 
 /**
@@ -175,9 +205,13 @@ export function handleGuess(
     return;
   }
   const guess = payload.number;
-  const { minNumber, maxNumber } = numero.config;
-  if (typeof guess !== "number" || !Number.isInteger(guess) || guess < minNumber || guess > maxNumber) {
-    ctx.sendError(sessionId, "GUESS_OUT_OF_RANGE", `Escribe un entero entre ${minNumber} y ${maxNumber}.`);
+  const problem = checkValue(guess, numero.config);
+  if (problem !== null || typeof guess !== "number") {
+    ctx.sendError(
+      sessionId,
+      problem === "step" ? "GUESS_NOT_ON_STEP" : "GUESS_OUT_OF_RANGE",
+      `Escribe ${describeValidValues(numero.config)}.`,
+    );
     return;
   }
   const secret = runtime.numbers.get(sessionId);
@@ -189,6 +223,7 @@ export function handleGuess(
   const correct = guess === secret.value;
   ctx.awardPoints(sessionId, correct ? numero.config.pointsCorrect : -numero.config.pointsWrong);
   numero.lastGuess.seq += 1;
+  numero.lastGuess.at = Date.now();
   numero.lastGuess.sessionId = sessionId;
   numero.lastGuess.name = runtime.getName(ctx, sessionId);
   numero.lastGuess.correct = correct;

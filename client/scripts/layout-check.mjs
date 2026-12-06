@@ -131,6 +131,10 @@ async function runEngineSuite(engineConfig, baseUrl) {
   let browser = null;
   try {
     browser = await engineConfig.launcher.launch({ headless: true });
+    runCtx.newPlayer = async (name) => {
+      const context = await browser.newContext(engineConfig.contextOptions);
+      return { name, context, page: await context.newPage() };
+    };
     for (const flow of [
       { name: "impostor", run: runGameFlow },
       { name: "numero", run: runNumeroFlow },

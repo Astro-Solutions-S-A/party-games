@@ -53,6 +53,9 @@ export interface GameModule {
   /** Called when returning to lobby; clears round state while preserving scores. */
   resetToLobby(ctx: GameRoomContext): void;
 
+  /** Optional opt-in: accept new joins while a match is running (they must be handled as spectators). */
+  allowJoinDuringMatch?(): boolean;
+
   /** Optional: called when the room is disposed (e.g. to clear timers). */
   onDispose?(): void;
 

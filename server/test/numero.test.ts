@@ -25,7 +25,7 @@ describe("El número catalog and config", () => {
 
   it("offers at least 4 Spanish themes and shows the label in state", async () => {
     expect(NUMERO_THEMES.length).toBeGreaterThanOrEqual(4);
-    const { harness, clients } = await setupNumeroLobby(3);
+    const { harness, clients } = await setupNumeroLobby(3, {}, undefined, false);
     const state = harness.room.state.numero;
     expect(state.themes.length).toBe(NUMERO_THEMES.length);
     expect(state.themeLabel).toBe("Edad");
@@ -37,6 +37,7 @@ describe("El número catalog and config", () => {
     const { harness, clients } = await setupNumeroLobby(3);
     const config = harness.room.state.numero.config;
     harness.action(clients[0], "update_config", { minNumber: 50, maxNumber: 50 });
+    expect(lastError(harness, clients[0])?.code).toBe("INVALID_RANGE");
     expect(lastError(harness, clients[0])?.code).toBe("INVALID_RANGE");
     harness.action(clients[0], "update_config", { pointsCorrect: 0 });
     expect(lastError(harness, clients[0])?.code).toBe("INVALID_CONFIG");
@@ -54,7 +55,7 @@ describe("El número catalog and config", () => {
   });
 
   it("refuses to start with an empty custom label", async () => {
-    const { harness, clients } = await setupNumeroLobby(3);
+    const { harness, clients } = await setupNumeroLobby(3, {}, undefined, false);
     harness.action(clients[0], "update_config", { themeId: "personalizado" });
     harness.action(clients[0], "start_round");
     expect(lastError(harness, clients[0])?.code).toBe("INVALID_THEME_LABEL");
@@ -281,6 +282,7 @@ describe("play phase", () => {
     const state = numeroState(f);
     const first = currentClient(f);
     f.harness.drop(first);
+    vi.advanceTimersByTime(15_001);
     expect(state.currentTurnSessionId).not.toBe(first.sessionId);
     expect(state.currentTurnSessionId).not.toBe("");
     f.harness.reconnect(first);
@@ -291,6 +293,7 @@ describe("play phase", () => {
     const f = await setupNumeroPlay(3);
     const state = numeroState(f);
     for (const c of f.clients) f.harness.drop(c);
+    vi.advanceTimersByTime(15_001);
     expect(state.currentTurnSessionId).toBe("");
     f.harness.reconnect(f.clients[1]);
     expect(state.currentTurnSessionId).toBe("p2");

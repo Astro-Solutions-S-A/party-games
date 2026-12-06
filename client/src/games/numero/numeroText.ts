@@ -11,9 +11,33 @@ export function formatNumber(value: number): string {
   return value.toLocaleString("es-CR");
 }
 
+export const GUESS_NOTICE_MS = 8000;
+
 export function formatRange(numero: NumeroSnapshot): string {
-  const { minNumber, maxNumber } = numero.config;
-  return `${formatNumber(minNumber)} – ${formatNumber(maxNumber)}`;
+  const { minNumber, maxNumber, step } = numero.config;
+  const base = `${formatNumber(minNumber)} – ${formatNumber(maxNumber)}`;
+  return step > 1 ? `${base} · paso ${formatNumber(step)}` : base;
+}
+
+/** Human description of the valid values, e.g. "entre 500 y 50.000, de 500 en 500". */
+export function describeValues(min: number, max: number, step: number): string {
+  const base = `entre ${formatNumber(min)} y ${formatNumber(max)}`;
+  return step > 1 ? `${base}, de ${formatNumber(step)} en ${formatNumber(step)}` : base;
+}
+
+export function isOnStep(value: number, min: number, step: number): boolean {
+  return (value - min) % step === 0;
+}
+
+/** The latest guess while it is within its 8 s display window (server clock), else null. */
+export function activeGuessNotice(
+  guess: NumeroSnapshot["lastGuess"],
+  serverNow: number,
+): NumeroSnapshot["lastGuess"] | null {
+  const elapsed = serverNow - guess.at;
+  return guess.seq > 0 && guess.at > 0 && elapsed >= 0 && elapsed < GUESS_NOTICE_MS
+    ? guess
+    : null;
 }
 
 export function themeLabelOf(numero: NumeroSnapshot): string {

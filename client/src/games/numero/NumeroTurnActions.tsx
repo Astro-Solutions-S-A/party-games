@@ -4,7 +4,7 @@ import { Button } from "../../components/Button.tsx";
 import { Card } from "../../components/Card.tsx";
 import type { NumeroPrivateState, NumeroSnapshot } from "../../net/types.ts";
 import { NumeroNumberForm } from "./NumeroNumberForm.tsx";
-import type { SendGameAction } from "./numeroText.ts";
+import { describeValues, type SendGameAction } from "./numeroText.ts";
 
 interface NumeroTurnActionsProps {
   numero: NumeroSnapshot;
@@ -20,7 +20,7 @@ export function NumeroTurnActions({
 }: NumeroTurnActionsProps) {
   const [guessing, setGuessing] = useState(false);
   const suggestions = privateState?.suggestions ?? [];
-  const { minNumber, maxNumber } = numero.config;
+  const { minNumber, maxNumber, step } = numero.config;
 
   if (numero.asked) {
     return (
@@ -70,10 +70,11 @@ export function NumeroTurnActions({
       {guessing && (
         <NumeroNumberForm
           inputId="numero-guess-input"
-          label={`Tu número (${minNumber}–${maxNumber})`}
+          label={`Tu número (${describeValues(minNumber, maxNumber, step)})`}
           submitLabel="Confirmar"
           min={minNumber}
           max={maxNumber}
+          step={step}
           onSubmit={(number) => onSendGameAction("guess", { number })}
         />
       )}

@@ -120,6 +120,7 @@ export interface NumeroConfigSnapshot {
   customLabel: string;
   minNumber: number;
   maxNumber: number;
+  step: number;
   pointsCorrect: number;
   pointsWrong: number;
   turnSeconds: number;
@@ -131,6 +132,8 @@ export interface NumeroThemeSnapshot {
   label: string;
   suggestedMin: number;
   suggestedMax: number;
+  suggestedStep: number;
+  fixedRange: boolean;
 }
 
 export interface NumeroLastGuessSnapshot {
@@ -139,6 +142,8 @@ export interface NumeroLastGuessSnapshot {
   name: string;
   correct: boolean;
   value: number;
+  /** Server epoch ms of the guess. */
+  at: number;
 }
 
 export interface NumeroResultEntrySnapshot {
@@ -157,6 +162,7 @@ export interface NumeroSnapshot {
   config: NumeroConfigSnapshot;
   themes: NumeroThemeSnapshot[];
   themeLabel: string;
+  possibleValues: number;
   playerIds: string[];
   submittedIds: string[];
   totalQuestions: number;
@@ -168,6 +174,8 @@ export interface NumeroSnapshot {
   turnSecondsTotal: number;
   turnDeadline: number;
   serverTime: number;
+  /** Server epoch ms until which a disconnected player in turn may return; 0 = none. */
+  graceDeadline: number;
   asked: boolean;
   nextConfirmedIds: string[];
   nextNeeded: number;
@@ -208,6 +216,7 @@ export interface NumeroPrivateState {
   subPhase: NumeroSubPhase;
   targetSessionId?: string;
   targetName?: string;
+  spectator?: boolean;
   submitted?: boolean;
   submittedNumber?: number | null;
   myQuestions?: string[];

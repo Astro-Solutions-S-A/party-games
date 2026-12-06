@@ -31,8 +31,17 @@ export class NumeroRuntime {
   readonly nextQuorum = new QuorumTracker();
   readonly playedThisRound = new Set<string>();
   timer: ReturnType<typeof setTimeout> | null = null;
+  graceTimer: ReturnType<typeof setTimeout> | null = null;
+
+  clearGrace(): void {
+    if (this.graceTimer !== null) {
+      clearTimeout(this.graceTimer);
+      this.graceTimer = null;
+    }
+  }
 
   clearTimer(): void {
+    this.clearGrace();
     if (this.timer !== null) {
       clearTimeout(this.timer);
       this.timer = null;
@@ -88,13 +97,17 @@ export class NumeroRuntime {
     const numero = ctx.state.numero;
     const base = { gameId: "el-numero", subPhase: numero.subPhase };
     if (!this.isParticipant(ctx, sessionId)) {
-      return { ...base };
+      // Spectator (joined mid-match): sees the board but has no number and no role.
+      if (numero.subPhase === "playing") {
+        return { ...base, spectator: true, ...this.playingView(ctx, sessionId) };
+      }
+      return { ...base, spectator: numero.subPhase === "assignment" };
     }
     if (numero.subPhase === "assignment") {
-      return { ...base, ...this.assignmentView(ctx, sessionId) };
+      return { ...base, spectator: false, ...this.assignmentView(ctx, sessionId) };
     }
     if (numero.subPhase === "playing") {
-      return { ...base, ...this.playingView(ctx, sessionId) };
+      return { ...base, spectator: false, ...this.playingView(ctx, sessionId) };
     }
     return { ...base };
   }
@@ -129,7 +142,7 @@ export class NumeroRuntime {
     }
     return {
       numbers,
-      retired: this.isRetired(ctx, sessionId),
+      retired: this.isParticipant(ctx, sessionId) && this.isRetired(ctx, sessionId),
       isMyTurn,
       suggestions: isMyTurn ? [...this.suggestions] : [],
     };

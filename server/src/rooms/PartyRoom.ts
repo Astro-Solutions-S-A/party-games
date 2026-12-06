@@ -90,7 +90,8 @@ export class PartyRoom extends Room<{ state: PartyRoomState }> {
       );
     }
 
-    if (this.state.phase === "round" || this.state.phase === "vote") {
+    const matchRunning = this.state.phase === "round" || this.state.phase === "vote";
+    if (matchRunning && !this.activeGame?.allowJoinDuringMatch?.()) {
       throw new ServerError(
         403,
         "La partida ya está en curso. Podrás unirte cuando termine la ronda.",

@@ -7,6 +7,9 @@ export class NumeroThemeInfo extends Schema {
   @type("string") label: string = "";
   @type("number") suggestedMin: number = 1;
   @type("number") suggestedMax: number = 100;
+  @type("number") suggestedStep: number = 1;
+  /** True when the host cannot change range/step for this theme (all but "personalizado"). */
+  @type("boolean") fixedRange: boolean = true;
 }
 
 export class NumeroConfig extends Schema {
@@ -15,6 +18,8 @@ export class NumeroConfig extends Schema {
   @type("string") customLabel: string = "";
   @type("number") minNumber: number = 1;
   @type("number") maxNumber: number = 100;
+  /** Valid values are minNumber + k * step. */
+  @type("number") step: number = 1;
   @type("number") pointsCorrect: number = 10;
   @type("number") pointsWrong: number = 5;
   @type("number") turnSeconds: number = 60;
@@ -24,6 +29,8 @@ export class NumeroConfig extends Schema {
 export class NumeroLastGuess extends Schema {
   /** Increments on every guess so clients can detect a new event. 0 = none yet. */
   @type("number") seq: number = 0;
+  /** Server epoch ms of the guess. The client shows the result for 8 s (ADR-012). */
+  @type("number") at: number = 0;
   @type("string") sessionId: string = "";
   @type("string") name: string = "";
   @type("boolean") correct: boolean = false;
@@ -32,6 +39,7 @@ export class NumeroLastGuess extends Schema {
 
   reset(): void {
     this.seq = 0;
+    this.at = 0;
     this.sessionId = "";
     this.name = "";
     this.correct = false;
@@ -57,6 +65,8 @@ export class NumeroState extends Schema {
   @type([NumeroThemeInfo]) themes = new ArraySchema<NumeroThemeInfo>();
   /** Effective theme label, shown on every screen during the match. */
   @type("string") themeLabel: string = "";
+  /** Number of possible values: (max - min) / step + 1. */
+  @type("number") possibleValues: number = 100;
   @type(["string"]) playerIds = new ArraySchema<string>();
   /** Assignment: players who already submitted the number they assign. */
   @type(["string"]) submittedIds = new ArraySchema<string>();
@@ -72,6 +82,8 @@ export class NumeroState extends Schema {
   /** Server epoch ms captured when the turn started; use it to correct clock skew. */
   @type("number") serverTime: number = 0;
   /** True once the player in turn pressed "Ya pregunté". */
+  /** Server epoch ms until which the disconnected player in turn may return; 0 = no grace. */
+  @type("number") graceDeadline: number = 0;
   @type("boolean") asked: boolean = false;
   @type(["string"]) nextConfirmedIds = new ArraySchema<string>();
   @type("number") nextNeeded: number = 0;
@@ -93,6 +105,7 @@ export class NumeroState extends Schema {
     this.turnSecondsTotal = 0;
     this.turnDeadline = 0;
     this.serverTime = 0;
+    this.graceDeadline = 0;
     this.asked = false;
     this.nextConfirmedIds.clear();
     this.nextNeeded = 0;

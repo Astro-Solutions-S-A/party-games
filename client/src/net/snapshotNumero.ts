@@ -44,6 +44,7 @@ function extractConfig(raw: Raw): NumeroConfigSnapshot {
     customLabel: readString(raw?.customLabel),
     minNumber: readNumber(raw?.minNumber, 1),
     maxNumber: readNumber(raw?.maxNumber, 100),
+    step: readNumber(raw?.step, 1),
     pointsCorrect: readNumber(raw?.pointsCorrect, 10),
     pointsWrong: readNumber(raw?.pointsWrong, 5),
     turnSeconds: readNumber(raw?.turnSeconds, 60),
@@ -58,6 +59,7 @@ function extractLastGuess(raw: Raw): NumeroLastGuessSnapshot {
     name: readString(raw?.name, "Jugador"),
     correct: readBoolean(raw?.correct, false),
     value: readNumber(raw?.value, -1),
+    at: readNumber(raw?.at, 0),
   };
 }
 
@@ -67,6 +69,8 @@ function extractThemes(raw: unknown): NumeroThemeSnapshot[] {
     label: readString(item?.label),
     suggestedMin: readNumber(item?.suggestedMin, 1),
     suggestedMax: readNumber(item?.suggestedMax, 100),
+    suggestedStep: readNumber(item?.suggestedStep, 1),
+    fixedRange: readBoolean(item?.fixedRange, true),
   }));
 }
 
@@ -89,6 +93,7 @@ export function extractNumero(raw: Raw): NumeroSnapshot {
     config: extractConfig(raw?.config as Raw),
     themes: extractThemes(raw?.themes),
     themeLabel: readString(raw?.themeLabel),
+    possibleValues: readNumber(raw?.possibleValues, 0),
     playerIds: readStringArray(raw?.playerIds),
     submittedIds: readStringArray(raw?.submittedIds),
     totalQuestions: readNumber(raw?.totalQuestions, 0),
@@ -100,6 +105,7 @@ export function extractNumero(raw: Raw): NumeroSnapshot {
     turnSecondsTotal: readNumber(raw?.turnSecondsTotal, 0),
     turnDeadline: readNumber(raw?.turnDeadline, 0),
     serverTime: readNumber(raw?.serverTime, 0),
+    graceDeadline: readNumber(raw?.graceDeadline, 0),
     asked: readBoolean(raw?.asked, false),
     nextConfirmedIds: readStringArray(raw?.nextConfirmedIds),
     nextNeeded: readNumber(raw?.nextNeeded, 0),

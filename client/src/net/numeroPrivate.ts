@@ -42,6 +42,8 @@ export function parseNumeroPrivateState(
   return {
     gameId: "el-numero",
     subPhase: parseSubPhase(record.subPhase),
+    spectator:
+      typeof record.spectator === "boolean" ? record.spectator : undefined,
     targetSessionId:
       typeof record.targetSessionId === "string"
         ? record.targetSessionId

@@ -40,7 +40,7 @@ export function NumeroConfigScreen({
         onUpdateConfig={onUpdateConfig}
       />
       <NumeroRangeCard
-        config={numero.config}
+        numero={numero}
         editable={isHost}
         onUpdateConfig={onUpdateConfig}
       />

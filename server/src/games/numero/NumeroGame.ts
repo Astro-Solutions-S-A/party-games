@@ -14,7 +14,9 @@ import {
   evaluateNextQuorum,
   handleAsked,
   handleConfirmNext,
+  endGrace,
   handleGuess,
+  startGrace,
 } from "./phases/playPhase.js";
 import { finishGame } from "./phases/resultsPhase.js";
 
@@ -34,6 +36,11 @@ export class NumeroGame implements GameModule {
 
   resetToLobby(ctx: GameRoomContext): void {
     this.reset(ctx, "lobby");
+  }
+
+  /** Opt-in: late joiners become spectators until the next match (ADR-012). */
+  allowJoinDuringMatch(): boolean {
+    return true;
   }
 
   onDispose(): void {
@@ -87,7 +94,8 @@ export class NumeroGame implements GameModule {
       maybeStartPlay(ctx, this.runtime);
     } else if (numero.subPhase === "playing") {
       if (numero.currentTurnSessionId === sessionId) {
-        advanceTurn(ctx, this.runtime, false);
+        startGrace(ctx, this.runtime);
+        this.runtime.syncPrivateStateToAllConnected(ctx);
       } else {
         evaluateNextQuorum(ctx, this.runtime);
         this.runtime.syncPrivateStateToAllConnected(ctx);
@@ -100,6 +108,8 @@ export class NumeroGame implements GameModule {
     if (numero.subPhase === "playing") {
       if (numero.currentTurnSessionId === "") {
         advanceTurn(ctx, this.runtime, false);
+      } else if (numero.currentTurnSessionId === sessionId) {
+        endGrace(ctx, this.runtime);
       } else {
         evaluateNextQuorum(ctx, this.runtime);
       }

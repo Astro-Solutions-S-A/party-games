@@ -1,4 +1,3 @@
-import { Banner } from "../../components/Banner.tsx";
 import { Button } from "../../components/Button.tsx";
 import { Card } from "../../components/Card.tsx";
 import type { NumeroSnapshot } from "../../net/types.ts";
@@ -23,13 +22,7 @@ export function NumeroObserverActions({
   const confirmed = numero.nextConfirmedIds.includes(mySessionId);
   const progress = `${numero.nextConfirmedIds.length}/${numero.nextNeeded}`;
 
-  if (!isParticipant) {
-    return (
-      <Banner variant="info">
-        <span>No participas en esta partida; solo observas.</span>
-      </Banner>
-    );
-  }
+  if (!isParticipant) return null;
 
   return (
     <Card aria-label="Turno de otro jugador">

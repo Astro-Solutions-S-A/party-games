@@ -9,7 +9,8 @@ import type {
   NumeroPrivateState,
   PartyRoomSnapshot,
 } from "../../net/types.ts";
-import { formatNumber, nameOf, type SendGameAction } from "./numeroText.ts";
+import { describeValues, formatNumber, nameOf, type SendGameAction } from "./numeroText.ts";
+import { NumeroSpectatorBanner } from "./NumeroSpectatorBanner.tsx";
 import { NumeroNumberForm } from "./NumeroNumberForm.tsx";
 import { NumeroThemeBar } from "./NumeroThemeBar.tsx";
 
@@ -34,8 +35,7 @@ function AssignNumberCard({
   privateState: NumeroPrivateState | null;
   onSubmitNumber: (value: number) => void;
 }) {
-  const { numero } = roomState;
-  const { minNumber, maxNumber } = numero.config;
+  const { minNumber, maxNumber, step } = roomState.numero.config;
   const target = privateState?.targetName;
   const submitted = privateState?.submitted === true;
 
@@ -49,29 +49,34 @@ function AssignNumberCard({
       </div>
       {!privateState || !target ? (
         <p className="muted-text">Esperando tu asignación…</p>
-      ) : submitted ? (
-        <Banner variant="success">
-          <span>
-            Le asignaste el número{" "}
-            <strong>{formatNumber(privateState.submittedNumber ?? 0)}</strong> a{" "}
-            <strong>{target}</strong>. Espera a los demás.
-          </span>
-        </Banner>
       ) : (
         <>
-          <p className="numero-target">
-            Le toca el número a <strong>{target}</strong>
-          </p>
+          {submitted ? (
+            <Banner variant="success">
+              <span>
+                Le asignaste el número{" "}
+                <strong>{formatNumber(privateState.submittedNumber ?? 0)}</strong>{" "}
+                a <strong>{target}</strong>. Espera a los demás.
+              </span>
+            </Banner>
+          ) : (
+            <p className="numero-target">
+              Le toca el número a <strong>{target}</strong>
+            </p>
+          )}
           <p className="muted-text">
-            {target} no lo verá; el resto sí. Debe estar entre{" "}
-            {formatNumber(minNumber)} y {formatNumber(maxNumber)}.
+            {target} no lo verá; el resto sí. Debe ser un número{" "}
+            {describeValues(minNumber, maxNumber, step)}.
+            {submitted && " Puedes corregirlo hasta que todos terminen."}
           </p>
           <NumeroNumberForm
+            key={privateState.submittedNumber ?? "none"}
             inputId="numero-assign-input"
-            label={`Número para ${target}`}
-            submitLabel="Asignar"
+            label={submitted ? `Corregir número para ${target}` : `Número para ${target}`}
+            submitLabel={submitted ? "Corregir" : "Asignar"}
             min={minNumber}
             max={maxNumber}
+            step={step}
             onSubmit={onSubmitNumber}
           />
         </>
@@ -162,9 +167,7 @@ export function NumeroAssignmentScreen({
           </Card>
         </>
       ) : (
-        <Banner variant="info">
-          <span>No participas en esta partida. Espera a la siguiente.</span>
-        </Banner>
+        <NumeroSpectatorBanner />
       )}
       <AssignmentStatusCard roomState={roomState} mySessionId={mySessionId} />
     </div>

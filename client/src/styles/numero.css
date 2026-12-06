@@ -17,6 +17,10 @@
   min-width: 0;
 }
 
+.numero-theme-bar .badge-row {
+  flex-wrap: wrap;
+}
+
 .numero-theme-label {
   font-size: var(--text-lg);
   overflow-wrap: anywhere;

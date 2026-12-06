@@ -7,6 +7,7 @@ import {
   MAX_RANGE_SPAN,
   NUMERO_THEMES,
   cleanCustomLabel,
+  countPossibleValues,
   findTheme,
   parseInteger,
   resolveThemeLabel,
@@ -21,6 +22,8 @@ export function initializeThemes(ctx: GameRoomContext): void {
     info.label = theme.label;
     info.suggestedMin = theme.suggestedMin;
     info.suggestedMax = theme.suggestedMax;
+    info.suggestedStep = theme.suggestedStep;
+    info.fixedRange = theme.id !== CUSTOM_THEME_ID;
     numero.themes.push(info);
   }
   refreshThemeLabel(ctx);
@@ -29,6 +32,11 @@ export function initializeThemes(ctx: GameRoomContext): void {
 export function refreshThemeLabel(ctx: GameRoomContext): void {
   const config = ctx.state.numero.config;
   ctx.state.numero.themeLabel = resolveThemeLabel(config.themeId, config.customLabel);
+  ctx.state.numero.possibleValues = countPossibleValues(
+    config.minNumber,
+    config.maxNumber,
+    config.step,
+  );
 }
 
 interface ConfigDraft {
@@ -36,6 +44,7 @@ interface ConfigDraft {
   customLabel: string;
   minNumber: number;
   maxNumber: number;
+  step: number;
   pointsCorrect: number;
   pointsWrong: number;
   turnSeconds: number;
@@ -57,6 +66,7 @@ function applyTheme(
     // Suggested range follows the theme unless the host sends an explicit range.
     if (payload.minNumber === undefined) draft.minNumber = theme.suggestedMin;
     if (payload.maxNumber === undefined) draft.maxNumber = theme.suggestedMax;
+    if (payload.step === undefined) draft.step = theme.suggestedStep;
   }
   if (payload.customLabel !== undefined) {
     const label = cleanCustomLabel(payload.customLabel);
@@ -72,7 +82,7 @@ function applyTheme(
 }
 
 const NUMERIC_FIELDS: ReadonlyArray<{
-  key: "minNumber" | "maxNumber" | "pointsCorrect" | "pointsWrong" | "turnSeconds" | "maxRounds";
+  key: "minNumber" | "maxNumber" | "step" | "pointsCorrect" | "pointsWrong" | "turnSeconds" | "maxRounds";
   limits: { min: number; max: number };
   message: string;
 }> = [
@@ -85,6 +95,11 @@ const NUMERIC_FIELDS: ReadonlyArray<{
     key: "maxNumber",
     limits: LIMITS.numberBound,
     message: "El número máximo debe ser un entero entre -1.000.000 y 10.000.000.",
+  },
+  {
+    key: "step",
+    limits: LIMITS.step,
+    message: "El paso debe ser un entero mayor o igual a 1.",
   },
   {
     key: "pointsCorrect",
@@ -128,8 +143,26 @@ function applyNumbers(
       message: "El número mínimo debe ser menor que el máximo.",
     };
   }
+  if ((draft.maxNumber - draft.minNumber) % draft.step !== 0) {
+    return {
+      code: "INVALID_STEP",
+      message: "La diferencia entre el máximo y el mínimo debe ser divisible entre el paso.",
+    };
+  }
   if (draft.maxNumber - draft.minNumber > MAX_RANGE_SPAN) {
     return { code: "INVALID_RANGE", message: "El rango de números es demasiado grande." };
+  }
+  return null;
+}
+
+function checkRangeLocked(payload: Record<string, unknown>, draft: ConfigDraft): Rejection | null {
+  const touchesRange =
+    payload.minNumber !== undefined || payload.maxNumber !== undefined || payload.step !== undefined;
+  if (touchesRange && draft.themeId !== CUSTOM_THEME_ID) {
+    return {
+      code: "RANGE_LOCKED",
+      message: "Este tema tiene rango y paso fijos; elige Personalizado para definirlos.",
+    };
   }
   return null;
 }
@@ -154,12 +187,14 @@ export function handleUpdateConfig(
     customLabel: config.customLabel,
     minNumber: config.minNumber,
     maxNumber: config.maxNumber,
+    step: config.step,
     pointsCorrect: config.pointsCorrect,
     pointsWrong: config.pointsWrong,
     turnSeconds: config.turnSeconds,
     maxRounds: config.maxRounds,
   };
-  const rejection = applyTheme(payload, draft) ?? applyNumbers(payload, draft);
+  const rejection =
+    applyTheme(payload, draft) ?? checkRangeLocked(payload, draft) ?? applyNumbers(payload, draft);
   if (rejection) {
     ctx.sendError(sessionId, rejection.code, rejection.message);
     return;

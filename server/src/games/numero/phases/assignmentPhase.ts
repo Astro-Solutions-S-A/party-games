@@ -3,6 +3,7 @@ import { normalizeText } from "../../shared/utils.js";
 import type { GameRoomContext } from "../../types.js";
 import { buildDerangement } from "../derangement.js";
 import type { NumeroRuntime } from "../NumeroRuntime.js";
+import { checkValue, describeValidValues } from "../themes.js";
 import { validateConfigForStart, refreshThemeLabel } from "./configPhase.js";
 import { beginPlay } from "./playPhase.js";
 
@@ -70,27 +71,26 @@ export function handleSubmitNumber(
     return;
   }
   const numero = ctx.state.numero;
-  if (numero.submittedIds.includes(sessionId)) {
-    ctx.sendError(sessionId, "ALREADY_SUBMITTED", "Ya enviaste el número.");
-    return;
-  }
   const targetId = runtime.assignments.get(sessionId);
   if (!targetId) {
     ctx.sendError(sessionId, "NO_TARGET", "No tienes a quién asignarle un número.");
     return;
   }
   const value = payload.number;
-  const { minNumber, maxNumber } = numero.config;
-  if (typeof value !== "number" || !Number.isInteger(value) || value < minNumber || value > maxNumber) {
+  const problem = checkValue(value, numero.config);
+  if (problem !== null || typeof value !== "number") {
     ctx.sendError(
       sessionId,
-      "NUMBER_OUT_OF_RANGE",
-      `El número debe ser un entero entre ${minNumber} y ${maxNumber}.`,
+      problem === "step" ? "NUMBER_NOT_ON_STEP" : "NUMBER_OUT_OF_RANGE",
+      `El número debe ser ${describeValidValues(numero.config)}.`,
     );
     return;
   }
+  // Editable until the phase closes: the latest value wins, readiness is unaffected.
   runtime.numbers.set(targetId, { value, assignerId: sessionId });
-  numero.submittedIds.push(sessionId);
+  if (!numero.submittedIds.includes(sessionId)) {
+    numero.submittedIds.push(sessionId);
+  }
   runtime.syncPrivateStateForPlayer(ctx, sessionId);
   maybeStartPlay(ctx, runtime);
 }
