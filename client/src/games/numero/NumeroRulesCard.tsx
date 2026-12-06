@@ -1,6 +1,8 @@
 import { Card } from "../../components/Card.tsx";
 import { NumberStepper } from "../../components/NumberStepper.tsx";
+import { ToggleField } from "../../components/ToggleField.tsx";
 import type { NumeroConfigSnapshot } from "../../net/types.ts";
+import { bonusFormulaText } from "./numeroText.ts";
 
 interface NumeroRulesCardProps {
   config: NumeroConfigSnapshot;
@@ -22,7 +24,7 @@ export function NumeroRulesCard({
         <NumberStepper
           id="numero-pts-correct"
           label="Puntos por acertar"
-          helper="Suma al adivinar tu número."
+          helper={`Base más 2 por ronda sin usar. ${bonusFormulaText(config.pointsCorrect, config.maxRounds)}.`}
           value={config.pointsCorrect}
           min={1}
           max={1000}
@@ -62,6 +64,14 @@ export function NumeroRulesCard({
           step={1}
           disabled={!editable}
           onChange={(maxRounds) => onUpdateConfig({ maxRounds })}
+        />
+        <ToggleField
+          id="numero-last-chance"
+          label="Última oportunidad"
+          helper="Si solo queda un jugador sin adivinar, tiene un turno final y la partida termina."
+          checked={config.lastChance}
+          disabled={!editable}
+          onChange={(lastChance) => onUpdateConfig({ lastChance })}
         />
       </div>
     </Card>

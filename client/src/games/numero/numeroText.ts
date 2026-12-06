@@ -71,9 +71,26 @@ export function endReasonText(reason: NumeroSnapshot["endReason"]): string {
       return "Todos adivinaron su número.";
     case "max_rounds":
       return "Se alcanzó el máximo de rondas.";
+    case "last_chance":
+      return "Última oportunidad: el último jugador en juego tuvo su turno final.";
     case "not_enough_players":
       return "No quedaron jugadores suficientes para continuar.";
     default:
       return "La partida terminó.";
   }
+}
+
+/** Extra points per unused round on a correct guess (mirrors the server rule). */
+export const BONUS_PER_UNUSED_ROUND = 2;
+
+/** Points for a correct guess in `round` (1-based), e.g. 10 + 2 x (5 - 1) = 18. */
+export function pointsForRound(pointsCorrect: number, maxRounds: number, round: number): number {
+  return pointsCorrect + BONUS_PER_UNUSED_ROUND * Math.max(0, maxRounds - round);
+}
+
+/** Formula preview with the current values, e.g. "Ronda 1: +18, Ronda 5: +10". */
+export function bonusFormulaText(pointsCorrect: number, maxRounds: number): string {
+  const first = `Ronda 1: +${pointsForRound(pointsCorrect, maxRounds, 1)}`;
+  if (maxRounds <= 1) return first;
+  return `${first}, Ronda ${maxRounds}: +${pointsForRound(pointsCorrect, maxRounds, maxRounds)}`;
 }

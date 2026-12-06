@@ -122,7 +122,8 @@ async function runVotingAndResults(runCtx, players) {
 
   await impostor.page.locator("#impostor-guess-input").fill("Respuesta falsa");
   await impostor.page.getByRole("button", { name: "Intentar adivinar" }).click();
-  await ana.page.getByText("Resultado · Ronda 1").waitFor();
+  await ana.page.getByText("Resultados · Partida 1").waitFor();
+  await ana.page.getByRole("button", { name: "Nueva partida" }).waitFor();
   await verifyScreen(runCtx, ana.page, "09-results", { expectHeader: true });
 }
 

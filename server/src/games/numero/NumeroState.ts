@@ -24,6 +24,8 @@ export class NumeroConfig extends Schema {
   @type("number") pointsWrong: number = 5;
   @type("number") turnSeconds: number = 60;
   @type("number") maxRounds: number = 5;
+  /** "Última oportunidad": the lone remaining player gets one final turn, then the match ends. */
+  @type("boolean") lastChance: boolean = true;
 }
 
 export class NumeroLastGuess extends Schema {
@@ -59,6 +61,13 @@ export class NumeroResultEntry extends Schema {
   @type("number") score: number = 0;
   @type("number") matchPoints: number = 0;
   @type("number") rank: number = 0;
+  /** Points breakdown (server-computed): base + bonus - penalty = matchPoints. */
+  @type("number") basePoints: number = 0;
+  @type("number") bonusPoints: number = 0;
+  /** Always >= 0; the amount subtracted for wrong guesses. */
+  @type("number") penaltyPoints: number = 0;
+  /** 1-based round of the correct guess; 0 when the player never guessed. */
+  @type("number") roundGuessed: number = 0;
 }
 
 export class NumeroState extends Schema {
@@ -88,9 +97,11 @@ export class NumeroState extends Schema {
   @type("number") turnStartsAt: number = 0;
   /** Server epoch ms captured when the turn started; use it to correct clock skew. */
   @type("number") serverTime: number = 0;
-  /** True once the player in turn pressed "Ya pregunté". */
   /** Server epoch ms until which the disconnected player in turn may return; 0 = no grace. */
   @type("number") graceDeadline: number = 0;
+  /** True when the current turn is the "Última oportunidad" final turn of the lone remaining player. */
+  @type("boolean") lastChanceTurn: boolean = false;
+  /** True once the player in turn pressed "Ya pregunté". */
   @type("boolean") asked: boolean = false;
   @type(["string"]) nextConfirmedIds = new ArraySchema<string>();
   @type("number") nextNeeded: number = 0;
@@ -114,6 +125,7 @@ export class NumeroState extends Schema {
     this.turnStartsAt = 0;
     this.serverTime = 0;
     this.graceDeadline = 0;
+    this.lastChanceTurn = false;
     this.asked = false;
     this.nextConfirmedIds.clear();
     this.nextNeeded = 0;

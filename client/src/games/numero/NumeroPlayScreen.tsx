@@ -9,6 +9,7 @@ import type {
 import { formatCount } from "../../utils/pluralize.ts";
 import { NumeroGraceBanner } from "./NumeroGraceBanner.tsx";
 import { NumeroGuessNotice } from "./NumeroGuessNotice.tsx";
+import { NumeroLastChanceBanner } from "./NumeroLastChanceBanner.tsx";
 import { NumeroNumbersCard } from "./NumeroNumbersCard.tsx";
 import { NumeroObserverActions } from "./NumeroObserverActions.tsx";
 import { NumeroSpectatorBanner } from "./NumeroSpectatorBanner.tsx";
@@ -205,6 +206,12 @@ export function NumeroPlayScreen({
           guess={notice}
           config={numero.config}
           mySessionId={mySessionId}
+        />
+      )}
+      {numero.lastChanceTurn && turnId !== "" && (
+        <NumeroLastChanceBanner
+          isMyTurn={isMyTurn}
+          playerName={resolveName(turnId)}
         />
       )}
       {clocks.graceMs !== null && turnId !== "" && !isMyTurn && (

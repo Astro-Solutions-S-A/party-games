@@ -138,7 +138,8 @@ export type NumeroEndReason =
   | ""
   | "all_guessed"
   | "max_rounds"
-  | "not_enough_players";
+  | "not_enough_players"
+  | "last_chance";
 
 export interface NumeroConfigSnapshot {
   themeId: string;
@@ -150,6 +151,7 @@ export interface NumeroConfigSnapshot {
   pointsWrong: number;
   turnSeconds: number;
   maxRounds: number;
+  lastChance: boolean;
 }
 
 export interface NumeroThemeSnapshot {
@@ -182,6 +184,12 @@ export interface NumeroResultEntrySnapshot {
   score: number;
   matchPoints: number;
   rank: number;
+  /** Server-computed breakdown: basePoints + bonusPoints - penaltyPoints = matchPoints. */
+  basePoints: number;
+  bonusPoints: number;
+  penaltyPoints: number;
+  /** 1-based round of the correct guess; 0 when the player never guessed. */
+  roundGuessed: number;
 }
 
 export interface NumeroSnapshot {
@@ -205,6 +213,8 @@ export interface NumeroSnapshot {
   graceDeadline: number;
   /** Server epoch ms when the next turn starts, > 0 only during the guess-result window. */
   turnStartsAt: number;
+  /** True during the "Última oportunidad" final turn of the lone remaining player. */
+  lastChanceTurn: boolean;
   asked: boolean;
   nextConfirmedIds: string[];
   nextNeeded: number;

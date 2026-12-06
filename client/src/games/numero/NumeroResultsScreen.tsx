@@ -8,6 +8,7 @@ import type {
 } from "../../net/types.ts";
 import { formatCount } from "../../utils/pluralize.ts";
 import { endReasonText, formatNumber, minPlayersOf } from "./numeroText.ts";
+import { NumeroPointsBreakdown } from "./NumeroPointsBreakdown.tsx";
 import { NumeroThemeBar } from "./NumeroThemeBar.tsx";
 
 interface NumeroResultsScreenProps {
@@ -40,6 +41,7 @@ function NumeroDetailRow({
           {formatCount(entry.attempts, "intento", "intentos")}
         </span>
       </div>
+      <NumeroPointsBreakdown entry={entry} />
       <span className="field-helper">Número asignado por {entry.assignerName}</span>
     </li>
   );

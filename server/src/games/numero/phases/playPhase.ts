@@ -7,6 +7,7 @@ import type { GameRoomContext } from "../../types.js";
 import type { NumeroRuntime } from "../NumeroRuntime.js";
 import { checkValue, describeValidValues } from "../themes.js";
 import { fillMissingNumbers } from "../numbers.js";
+import { roundBonus } from "../scoring.js";
 import { finishGame } from "./resultsPhase.js";
 
 const MAX_SUGGESTIONS = 3;
@@ -41,6 +42,7 @@ function clearTurn(ctx: GameRoomContext, runtime: NumeroRuntime): void {
   numero.turnDeadline = 0;
   numero.turnStartsAt = 0;
   numero.graceDeadline = 0;
+  numero.lastChanceTurn = false;
   numero.asked = false;
   numero.nextConfirmedIds.clear();
   numero.nextNeeded = 0;
@@ -50,10 +52,16 @@ function clearTurn(ctx: GameRoomContext, runtime: NumeroRuntime): void {
  * Publishes the turn held by the rotation. With `delayMs > 0` the holder is announced
  * immediately but the turn clock (deadline, timer) only starts when the delay ends.
  */
-export function startTurn(ctx: GameRoomContext, runtime: NumeroRuntime, delayMs = 0): void {
+export function startTurn(
+  ctx: GameRoomContext,
+  runtime: NumeroRuntime,
+  delayMs = 0,
+  lastChance = false,
+): void {
   const numero = ctx.state.numero;
   clearTurn(ctx, runtime);
   const current = runtime.turnRotation.getCurrent();
+  numero.lastChanceTurn = lastChance && current !== "";
   if (current !== "") {
     numero.currentTurnSessionId = current;
     numero.turnNumber = runtime.turnRotation.getTurnNumber();
@@ -84,8 +92,13 @@ export function startTurn(ctx: GameRoomContext, runtime: NumeroRuntime, delayMs 
 function onTurnTimeout(ctx: GameRoomContext, runtime: NumeroRuntime, turnOwner: string): void {
   const numero = ctx.state.numero;
   if (numero.subPhase === "playing" && numero.currentTurnSessionId === turnOwner) {
+    const connected = ctx.isPlayerConnected(turnOwner);
+    if (numero.lastChanceTurn && connected) {
+      finishGame(ctx, runtime, "last_chance");
+      return;
+    }
     // A turn that ends while its holder is disconnected is not counted as used.
-    advanceTurn(ctx, runtime, ctx.isPlayerConnected(turnOwner));
+    advanceTurn(ctx, runtime, connected);
   }
 }
 
@@ -151,7 +164,19 @@ export function advanceTurn(
       next = runtime.turnRotation.advance((id) => runtime.isTurnEligible(ctx, id));
     }
   }
-  startTurn(ctx, runtime, delayMs);
+  startTurn(ctx, runtime, delayMs, isLastChanceTurn(ctx, runtime, next));
+}
+
+/**
+ * "Última oportunidad": the holder is the only connected participant that has not guessed.
+ * Disconnected players and spectators are not counted as remaining.
+ */
+function isLastChanceTurn(ctx: GameRoomContext, runtime: NumeroRuntime, holder: string): boolean {
+  if (!ctx.state.numero.config.lastChance || holder === "") {
+    return false;
+  }
+  const remaining = runtime.getPlayerIds(ctx).filter((id) => runtime.isTurnEligible(ctx, id));
+  return remaining.length === 1 && remaining[0] === holder;
 }
 
 /** Re-evaluates 'Siguiente' quorum among the OTHER connected participants. */
@@ -255,9 +280,7 @@ export function handleGuess(
   }
   numero.attempts.set(sessionId, (numero.attempts.get(sessionId) ?? 0) + 1);
   const correct = guess === secret.value;
-  const delta = correct ? numero.config.pointsCorrect : -numero.config.pointsWrong;
-  ctx.awardPoints(sessionId, delta);
-  runtime.matchPoints.set(sessionId, (runtime.matchPoints.get(sessionId) ?? 0) + delta);
+  recordPoints(ctx, runtime, sessionId, correct);
   numero.lastGuess.seq += 1;
   numero.lastGuess.at = Date.now();
   numero.lastGuess.sessionId = sessionId;
@@ -266,10 +289,42 @@ export function handleGuess(
   numero.lastGuess.value = correct ? -1 : guess;
   if (correct) {
     numero.retiredIds.push(sessionId);
+    if (numero.lastChanceTurn) {
+      finishGame(ctx, runtime, "last_chance");
+      return;
+    }
     if (runtime.getPlayerIds(ctx).every((id) => runtime.isRetired(ctx, id))) {
       finishGame(ctx, runtime, "all_guessed");
       return;
     }
   }
+  if (numero.lastChanceTurn) {
+    finishGame(ctx, runtime, "last_chance");
+    return;
+  }
   advanceTurn(ctx, runtime, true, RESULT_WINDOW_MS);
+}
+
+/** Correct: base + 2 per unused round. Wrong: configured penalty. Also feeds the breakdown. */
+function recordPoints(
+  ctx: GameRoomContext,
+  runtime: NumeroRuntime,
+  sessionId: string,
+  correct: boolean,
+): void {
+  const { config, currentRound } = ctx.state.numero;
+  const entry = runtime.breakdown.get(sessionId) ?? { base: 0, bonus: 0, penalty: 0, roundGuessed: 0 };
+  let delta: number;
+  if (correct) {
+    entry.base += config.pointsCorrect;
+    entry.bonus += roundBonus(config.maxRounds, currentRound);
+    entry.roundGuessed = currentRound;
+    delta = config.pointsCorrect + roundBonus(config.maxRounds, currentRound);
+  } else {
+    entry.penalty += config.pointsWrong;
+    delta = -config.pointsWrong;
+  }
+  runtime.breakdown.set(sessionId, entry);
+  ctx.awardPoints(sessionId, delta);
+  runtime.matchPoints.set(sessionId, (runtime.matchPoints.get(sessionId) ?? 0) + delta);
 }

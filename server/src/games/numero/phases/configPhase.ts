@@ -49,6 +49,7 @@ interface ConfigDraft {
   pointsWrong: number;
   turnSeconds: number;
   maxRounds: number;
+  lastChance: boolean;
 }
 
 type Rejection = { code: string; message: string };
@@ -155,6 +156,20 @@ function applyNumbers(
   return null;
 }
 
+function applyLastChance(
+  payload: Record<string, unknown>,
+  draft: ConfigDraft,
+): Rejection | null {
+  if (payload.lastChance === undefined) {
+    return null;
+  }
+  if (typeof payload.lastChance !== "boolean") {
+    return { code: "INVALID_CONFIG", message: "La última oportunidad debe ser activada o desactivada." };
+  }
+  draft.lastChance = payload.lastChance;
+  return null;
+}
+
 function checkRangeLocked(payload: Record<string, unknown>, draft: ConfigDraft): Rejection | null {
   const touchesRange =
     payload.minNumber !== undefined || payload.maxNumber !== undefined || payload.step !== undefined;
@@ -192,9 +207,13 @@ export function handleUpdateConfig(
     pointsWrong: config.pointsWrong,
     turnSeconds: config.turnSeconds,
     maxRounds: config.maxRounds,
+    lastChance: config.lastChance,
   };
   const rejection =
-    applyTheme(payload, draft) ?? checkRangeLocked(payload, draft) ?? applyNumbers(payload, draft);
+    applyTheme(payload, draft) ??
+    checkRangeLocked(payload, draft) ??
+    applyNumbers(payload, draft) ??
+    applyLastChance(payload, draft);
   if (rejection) {
     ctx.sendError(sessionId, rejection.code, rejection.message);
     return;

@@ -27,7 +27,8 @@ function parseSubPhase(raw: unknown): NumeroSubPhase {
 function parseEndReason(raw: unknown): NumeroEndReason {
   return raw === "all_guessed" ||
     raw === "max_rounds" ||
-    raw === "not_enough_players"
+    raw === "not_enough_players" ||
+    raw === "last_chance"
     ? raw
     : "";
 }
@@ -43,6 +44,7 @@ function extractConfig(raw: Raw): NumeroConfigSnapshot {
     pointsWrong: readNumber(raw?.pointsWrong, 5),
     turnSeconds: readNumber(raw?.turnSeconds, 60),
     maxRounds: readNumber(raw?.maxRounds, 5),
+    lastChance: readBoolean(raw?.lastChance, true),
   };
 }
 
@@ -80,6 +82,10 @@ function extractResults(raw: unknown): NumeroResultEntrySnapshot[] {
     score: readNumber(item?.score, 0),
     matchPoints: readNumber(item?.matchPoints, 0),
     rank: readNumber(item?.rank, 0),
+    basePoints: readNumber(item?.basePoints, 0),
+    bonusPoints: readNumber(item?.bonusPoints, 0),
+    penaltyPoints: readNumber(item?.penaltyPoints, 0),
+    roundGuessed: readNumber(item?.roundGuessed, 0),
   }));
 }
 
@@ -103,6 +109,7 @@ export function extractNumero(raw: Raw): NumeroSnapshot {
     serverTime: readNumber(raw?.serverTime, 0),
     graceDeadline: readNumber(raw?.graceDeadline, 0),
     turnStartsAt: readNumber(raw?.turnStartsAt, 0),
+    lastChanceTurn: readBoolean(raw?.lastChanceTurn, false),
     asked: readBoolean(raw?.asked, false),
     nextConfirmedIds: readStringArray(raw?.nextConfirmedIds),
     nextNeeded: readNumber(raw?.nextNeeded, 0),

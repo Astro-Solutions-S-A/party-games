@@ -18,9 +18,9 @@ interface ImpostorResultsScreenProps {
 
 function winnerHeadingOf(winner: ImpostorResultSnapshot["winner"]): string {
   if (winner === "crew") return "¡Ganan los inocentes!";
-  if (winner === "impostor_steal") return "¡El impostor robó la ronda!";
+  if (winner === "impostor_steal") return "¡El impostor robó la partida!";
   if (winner === "impostor") return "¡Gana el impostor!";
-  return "Ronda finalizada";
+  return "Partida finalizada";
 }
 
 function winnerVariantOf(winner: ImpostorResultSnapshot["winner"]): CardVariant {
@@ -76,7 +76,7 @@ export function ImpostorResultsScreen({
 
   return (
     <MatchResults
-      eyebrow={`Resultado · Ronda ${roomState.roundNumber}`}
+      eyebrow={`Resultados · Partida ${roomState.roundNumber}`}
       title={winnerHeadingOf(impostor.result.winner)}
       subtitle={impostor.result.reason || undefined}
       variant={winnerVariantOf(impostor.result.winner)}
@@ -88,9 +88,9 @@ export function ImpostorResultsScreen({
           isHost={hostSessionId === mySessionId}
           connectedCount={connectedCount}
           minPlayers={3}
-          waitingText="Esperando a que el anfitrión inicie una nueva ronda o vuelva a la sala…"
-          newMatchLabel="Nueva ronda"
-          minPlayersText="Se necesitan al menos 3 jugadores conectados para iniciar otra ronda."
+          waitingText="Esperando a que el anfitrión inicie una nueva partida o vuelva a la sala…"
+          newMatchLabel="Nueva partida"
+          minPlayersText="Se necesitan al menos 3 jugadores conectados para iniciar otra partida."
           onNewMatch={onNewRound}
           onOpenConfig={onOpenConfig}
           onReturnToLobby={onReturnToLobby}

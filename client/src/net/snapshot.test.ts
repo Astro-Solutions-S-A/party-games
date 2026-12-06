@@ -68,6 +68,8 @@ test("extracts ranked result entries for impostor, numero, and onda", () => {
     },
     numero: {
       subPhase: "results",
+      endReason: "last_chance",
+      config: { lastChance: false },
       results: [
         {
           sessionId: "a",
@@ -80,6 +82,10 @@ test("extracts ranked result entries for impostor, numero, and onda", () => {
           score: 30,
           matchPoints: 10,
           rank: 1,
+          basePoints: 10,
+          bonusPoints: 8,
+          penaltyPoints: 8,
+          roundGuessed: 1,
         },
       ],
     },
@@ -99,5 +105,14 @@ test("extracts ranked result entries for impostor, numero, and onda", () => {
   assert.equal(snap.impostor.result.entries[0].totalPoints, 20);
   assert.equal(snap.numero.results[0].matchPoints, 10);
   assert.equal(snap.numero.results[0].rank, 1);
+  assert.equal(snap.numero.endReason, "last_chance");
+  assert.equal(snap.numero.config.lastChance, false);
+  assert.deepEqual(
+    [0, 1, 2, 3].map((i) => {
+      const e = snap.numero.results[0];
+      return [e.basePoints, e.bonusPoints, e.penaltyPoints, e.roundGuessed][i];
+    }),
+    [10, 8, 8, 1],
+  );
   assert.deepEqual(snap.onda.result.entries.map((e) => e.rank), [1, 1]);
 });

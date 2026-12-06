@@ -5,7 +5,7 @@ import { NumeroResultEntry } from "../NumeroState.js";
 import { type NumeroRuntime, SERVER_ASSIGNER_NAME } from "../NumeroRuntime.js";
 
 
-export type NumeroEndReason = "all_guessed" | "max_rounds" | "not_enough_players";
+export type NumeroEndReason = "all_guessed" | "max_rounds" | "not_enough_players" | "last_chance";
 
 /** Closes the match and reveals every number (the only place numbers enter shared state). */
 export function finishGame(
@@ -38,6 +38,11 @@ export function finishGame(
     entry.guessed = runtime.isRetired(ctx, row.sessionId);
     entry.score = row.totalPoints;
     entry.matchPoints = row.matchPoints;
+    const breakdown = runtime.breakdown.get(row.sessionId);
+    entry.basePoints = breakdown?.base ?? 0;
+    entry.bonusPoints = breakdown?.bonus ?? 0;
+    entry.penaltyPoints = breakdown?.penalty ?? 0;
+    entry.roundGuessed = breakdown?.roundGuessed ?? 0;
     entry.rank = row.rank;
     numero.results.push(entry);
   }
@@ -45,6 +50,7 @@ export function finishGame(
   numero.endReason = reason;
   numero.currentTurnSessionId = "";
   numero.turnDeadline = 0;
+  numero.lastChanceTurn = false;
   numero.asked = false;
   numero.nextConfirmedIds.clear();
   runtime.suggestions = [];

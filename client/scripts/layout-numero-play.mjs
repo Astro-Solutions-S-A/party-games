@@ -144,13 +144,26 @@ async function graceTurn(runCtx, players, baseUrl) {
   await verifyScreen(runCtx, turn.page, "n08b-play-grace-returned", OPTS);
 }
 
+/** Screenshots the "Última oportunidad" final turn (holder and observer) when its banner shows. */
+async function shootLastChance(runCtx, players, turn) {
+  const banner = turn.page.locator(".banner", { hasText: "Última oportunidad." });
+  if (!(await banner.isVisible())) return false;
+  const observer = players.find((p) => p !== turn);
+  await observer.page.locator(".banner", { hasText: "Última oportunidad." }).waitFor();
+  await verifyScreen(runCtx, turn.page, "n05h-last-chance-turn", OPTS);
+  await verifyScreen(runCtx, observer.page, "n05i-last-chance-observer", OPTS);
+  return true;
+}
+
 async function guessUntilResults(runCtx, players) {
   const [ana] = players;
   let screenshotted = false;
+  let lastChanceShot = false;
   for (let i = 0; i < 10; i += 1) {
     if (await ana.page.getByText("Fin de la partida").isVisible()) return;
     const turn = await findTurnPlayer(players, 15000).catch(() => null);
     if (!turn) continue;
+    if (!lastChanceShot) lastChanceShot = await shootLastChance(runCtx, players, turn);
     await turn.page.getByRole("button", { name: "Adivinar", exact: true }).click();
     await turn.page.locator("#numero-guess-input").fill(SECRET);
     await turn.page.getByRole("button", { name: "Confirmar" }).click();
@@ -178,6 +191,10 @@ export async function runNumeroPlay(runCtx, players, spectator, baseUrl) {
   await guessUntilResults(runCtx, players);
   await waitForAll([...players, spectator], (page) => page.getByText("Fin de la partida").waitFor());
   await verifyScreen(runCtx, ana.page, "n07-results", OPTS);
+  await ana.page.getByText("Última oportunidad: el último jugador").waitFor();
+  await ana.page.getByRole("button", { name: "Detalles de la partida" }).click();
+  await ana.page.locator(".numero-breakdown").first().waitFor();
+  await verifyScreen(runCtx, ana.page, "n07d-results-breakdown", OPTS);
   await verifyScreen(runCtx, carla.page, "n07b-results-observer", OPTS);
   await verifyScreen(runCtx, spectator.page, "n07c-results-spectator", OPTS);
 }

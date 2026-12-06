@@ -33,6 +33,20 @@ async function assertNoNativeSpinners(page) {
   }
 }
 
+/** Toggle "Última oportunidad" (default on) and the bonus formula with the current values. */
+async function checkLastChanceConfig(runCtx, ana) {
+  const toggle = ana.page.locator("#numero-last-chance");
+  await toggle.scrollIntoViewIfNeeded();
+  if (!(await toggle.isChecked())) throw new Error("Última oportunidad must default to on");
+  await ana.page.getByText("Ronda 1: +18, Ronda 5: +10").first().waitFor();
+  await verifyScreen(runCtx, ana.page, "n01d-config-last-chance", OPTS);
+  await toggle.click();
+  await ana.page.waitForFunction(() => !document.querySelector("#numero-last-chance").checked);
+  await verifyScreen(runCtx, ana.page, "n01e-config-last-chance-off", OPTS);
+  await toggle.click();
+  await ana.page.waitForFunction(() => document.querySelector("#numero-last-chance").checked);
+}
+
 async function openLobbyAndConfig(runCtx, players, baseUrl) {
   const [ana, bruno, carla] = players;
   const roomCode = await createRoomAs(ana.page, baseUrl, ana.name);
@@ -49,6 +63,7 @@ async function openLobbyAndConfig(runCtx, players, baseUrl) {
     page.getByText("El anfitrión está configurando…").waitFor(),
   );
   await verifyScreen(runCtx, ana.page, "n01-config", OPTS);
+  await checkLastChanceConfig(runCtx, ana);
 
   await ana.page.getByRole("button", { name: "Precio en colones" }).click();
   await ana.page.getByText("100 valores posibles").waitFor();

@@ -118,7 +118,7 @@ export function handleReturnToLobby(deps: PartyRoomMessageDeps, client: Client):
 }
 
 export function handleNewRound(deps: PartyRoomMessageDeps, client: Client): void {
-  if (!requireHost(deps, client, "Solo el anfitrión puede iniciar una nueva ronda.")) {
+  if (!requireHost(deps, client, "Solo el anfitrión puede iniciar una nueva partida.")) {
     return;
   }
   if (

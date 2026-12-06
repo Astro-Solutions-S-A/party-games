@@ -14,6 +14,16 @@ export interface PoolQuestion {
   text: string;
 }
 
+/** Per-player points breakdown for the results screen. */
+export interface PointsBreakdown {
+  base: number;
+  bonus: number;
+  /** Non-negative amount subtracted for wrong guesses. */
+  penalty: number;
+  /** 1-based round of the correct guess, 0 when none. */
+  roundGuessed: number;
+}
+
 export const SERVER_ASSIGNER_NAME = "Servidor";
 
 /**
@@ -29,6 +39,7 @@ export class NumeroRuntime {
   suggestions: string[] = [];
   readonly names = new Map<string, string>();
   readonly matchPoints = new Map<string, number>();
+  readonly breakdown = new Map<string, PointsBreakdown>();
   readonly turnRotation = new TurnRotation();
   readonly nextQuorum = new QuorumTracker();
   readonly playedThisRound = new Set<string>();
@@ -50,6 +61,7 @@ export class NumeroRuntime {
     this.suggestions = [];
     this.names.clear();
     this.matchPoints.clear();
+    this.breakdown.clear();
     this.turnRotation.reset();
     this.nextQuorum.clear();
     this.playedThisRound.clear();

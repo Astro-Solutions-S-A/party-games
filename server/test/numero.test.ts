@@ -188,7 +188,7 @@ describe("play phase", () => {
     const state = numeroState(f);
     const guesser = currentClient(f);
     f.harness.action(guesser, "guess", { number: f.numbers.get(guesser.sessionId) });
-    expect(f.harness.room.state.players.get(guesser.sessionId)!.score).toBe(12);
+    expect(f.harness.room.state.players.get(guesser.sessionId)!.score).toBe(12 + 8); // base + 2 x 4 unused rounds
     expect(state.retiredIds).toContain(guesser.sessionId);
     expect(state.attempts.get(guesser.sessionId)).toBe(1);
     expect(state.currentTurnSessionId).not.toBe(guesser.sessionId);
@@ -324,7 +324,7 @@ describe("play phase", () => {
 
 describe("end of match", () => {
   it("ends when all players guessed and reveals numbers, assigners, attempts, points", async () => {
-    const f = await setupNumeroPlay(3, { pointsCorrect: 10, pointsWrong: 2 });
+    const f = await setupNumeroPlay(3, { pointsCorrect: 10, pointsWrong: 2, lastChance: false });
     const state = numeroState(f);
     const first = currentClient(f);
     f.harness.action(first, "guess", { number: f.numbers.get(first.sessionId)! + 1 });
@@ -346,7 +346,7 @@ describe("end of match", () => {
     }
     const firstEntry = state.results.find((e) => e.sessionId === first.sessionId)!;
     expect(firstEntry.attempts).toBe(2);
-    expect(firstEntry.score).toBe(8);
+    expect(firstEntry.score).toBe(10 + 6 - 2); // guessed in round 2: bonus 2 x 3
     expect(state.turnDeadline).toBe(0);
   });
 

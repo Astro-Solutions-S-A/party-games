@@ -96,3 +96,34 @@
   gap: var(--space-3);
   min-width: 0;
 }
+
+/* Points breakdown (results) */
+.numero-breakdown {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.numero-breakdown > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.numero-breakdown dt {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.numero-breakdown dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.numero-breakdown-total dd {
+  color: var(--primary-text);
+}
