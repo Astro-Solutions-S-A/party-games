@@ -7,7 +7,8 @@ export interface PoolEntry {
 }
 
 export const MAX_ENTRIES_PER_PLAYER = 5;
-export const MAX_ENTRY_LENGTH = 80;
+export const MAX_ENTRY_LENGTH = 40;
+export const MAX_ENTRY_WORDS = 4;
 
 export interface SecretSelectionOptions {
   submissions: readonly PoolEntry[];

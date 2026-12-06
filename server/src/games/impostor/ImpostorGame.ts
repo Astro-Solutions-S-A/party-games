@@ -9,6 +9,7 @@ import {
 import { handleGuessSecret, handleSkipGuess } from "./phases/guessPhase.js";
 import { finishRound } from "./phases/resultsPhase.js";
 import {
+  handleRemoveEntry,
   handleSubmitEntry,
   maybeStartTurns,
   startSubmissionPhase,
@@ -31,6 +32,7 @@ import {
 import {
   MAX_ENTRIES_PER_PLAYER,
   MAX_ENTRY_LENGTH,
+  MAX_ENTRY_WORDS,
   type PoolEntry,
   selectSecretForImpostor,
 } from "./secretSelection.js";
@@ -38,6 +40,7 @@ import {
 export {
   MAX_ENTRIES_PER_PLAYER,
   MAX_ENTRY_LENGTH,
+  MAX_ENTRY_WORDS,
   type ImpostorPrivateState,
   type PoolEntry,
   selectSecretForImpostor,
@@ -88,6 +91,9 @@ export class ImpostorGame implements GameModule {
         return;
       case "submit_entry":
         handleSubmitEntry(ctx, this.runtime, sessionId, payload);
+        return;
+      case "remove_entry":
+        handleRemoveEntry(ctx, this.runtime, sessionId, payload);
         return;
       case "next_turn":
         handleNextTurn(ctx, this.runtime, sessionId);

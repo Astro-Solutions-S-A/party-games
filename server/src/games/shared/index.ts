@@ -27,4 +27,14 @@ export {
   haveAllConnectedVoted,
   tallyVotes,
 } from "./VoteSession.js";
+export {
+  type EntryBatchOptions,
+  type EntryBatchResult,
+  type EntryInvalidReason,
+  type InvalidEntry,
+  countWords,
+  parseEntryBatch,
+  splitAndCleanEntries,
+  validateSingleEntry,
+} from "./entryParser.js";
 export { normalizeText, removeFromList, shuffleArray } from "./utils.js";

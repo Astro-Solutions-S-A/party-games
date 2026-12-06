@@ -247,7 +247,7 @@ describe("Impostor secret isolation and end-to-end rules", () => {
         pointsImpostorWin: 25,
         pointsImpostorSteal: 18,
       },
-      entries: ["Estación", "Cafetería", "Cafetería"],
+      entries: ["Estación", "Cafetería", "Biblioteca"],
     });
     const [p1] = clients;
 

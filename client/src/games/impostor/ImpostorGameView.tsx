@@ -36,6 +36,7 @@ function renderRoundSubPhase(
           mySessionId={mySessionId}
           privateState={privateState}
           onSubmitEntry={(text) => onSendGameAction("submit_entry", { text })}
+          onRemoveEntry={(text) => onSendGameAction("remove_entry", { text })}
           onUpdateConfig={(patch) => onSendGameAction("update_config", patch)}
         />
       );
