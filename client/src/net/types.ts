@@ -93,6 +93,14 @@ export interface VoteOutcomeSnapshot {
   tallies: VoteTallySnapshot[];
 }
 
+export interface ImpostorResultEntrySnapshot {
+  sessionId: string;
+  name: string;
+  matchPoints: number;
+  totalPoints: number;
+  rank: number;
+}
+
 export interface ImpostorResultSnapshot {
   winner: ImpostorWinner;
   reason: string;
@@ -102,6 +110,7 @@ export interface ImpostorResultSnapshot {
   impostorGuess: string;
   impostorGuessCorrect: boolean;
   awardedPoints: Record<string, number>;
+  entries: ImpostorResultEntrySnapshot[];
 }
 
 export interface ImpostorSnapshot {
@@ -171,6 +180,8 @@ export interface NumeroResultEntrySnapshot {
   attempts: number;
   guessed: boolean;
   score: number;
+  matchPoints: number;
+  rank: number;
 }
 
 export interface NumeroSnapshot {

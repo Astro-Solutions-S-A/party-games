@@ -7,6 +7,7 @@ const GAMES = [
   { label: "La Onda" },
 ];
 const CONFIG_TEXT = "Configuración de la partida";
+const WAITING_CONFIG_TEXT = "El anfitrión está configurando…";
 const FALLBACK_TEXT = "Juego no disponible";
 const TIMEOUT_MS = 3000;
 
@@ -59,8 +60,10 @@ async function runScenario(browser, engine, baseUrl, game, order) {
     }
     await host.getByText("3 conectados").waitFor();
     await host.getByRole("button", { name: "Empezar partida" }).click();
-    for (const page of [host, bruno, carla]) {
-      await page.getByText(CONFIG_TEXT).waitFor({ timeout: TIMEOUT_MS });
+    await host.getByText(CONFIG_TEXT).waitFor({ timeout: TIMEOUT_MS });
+    for (const page of [bruno, carla]) {
+      await page.getByText(WAITING_CONFIG_TEXT).waitFor({ timeout: TIMEOUT_MS });
+      await page.locator(".scoreboard-list").waitFor({ state: "visible", timeout: TIMEOUT_MS });
     }
     for (const page of pages) {
       await assertNoFallback({ page }, `${tag}`);
@@ -92,7 +95,8 @@ async function runLateJoin(browser, engine, baseUrl) {
     await host.getByRole("button", { name: "Empezar partida" }).click();
     await host.getByText(CONFIG_TEXT).waitFor({ timeout: TIMEOUT_MS });
     await joinPlayer(dani, baseUrl, "Dani", code, "body");
-    await dani.getByText(CONFIG_TEXT).waitFor({ timeout: TIMEOUT_MS });
+    await dani.getByText(WAITING_CONFIG_TEXT).waitFor({ timeout: TIMEOUT_MS });
+    await dani.locator(".scoreboard-list").waitFor({ state: "visible", timeout: TIMEOUT_MS });
     for (const page of [host, bruno, carla, dani]) {
       await assertNoFallback({ page }, tag);
     }

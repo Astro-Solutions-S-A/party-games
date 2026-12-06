@@ -62,6 +62,14 @@ En producción, el servidor sirve tanto WebSockets/matchmaking de Colyseus como 
 
 Abre `http://localhost:2567` en el navegador (o en los celulares dentro de la misma red).
 
+### Recarga automática ante versión desactualizada (`GET /api/build`)
+
+Cada build de producción del cliente genera `client/dist/build-id.json` e incrusta ese mismo identificador (`__BUILD_ID__`) en el bundle. El servidor expone `GET /api/build` (con `Cache-Control: no-store`) leyendo `client/dist/build-id.json`.
+
+- **Cuándo se dispara**: en producción, al **crear sala**, **unirse a una sala** o **reconectar** una sesión guardada, el cliente compara su `__BUILD_ID__` contra `/api/build`. Si difieren, recarga la página automáticamente para descargar la versión nueva.
+- **Protección contra bucles**: antes de recargar guarda el `buildId` destino en `sessionStorage` bajo la clave `party_games_build_reload_v1`; si ya recargó para esa versión exacta (o si `sessionStorage` no está disponible), no vuelve a recargar. Al coincidir las versiones limpia la marca.
+- **Desarrollo y pestañas antiguas**: el chequeo está desactivado en desarrollo (`import.meta.env.DEV`). Las pestañas abiertas antes de introducir esta verificación (previas a T-006) requieren una recarga manual única para recibirla.
+
 ## Despliegue en Dokploy
 
 La app se empaqueta con un `Dockerfile` multi-etapa (build del cliente, build del servidor y runtime `node:26-slim` solo con dependencias de producción, usuario no root) y un `docker-compose.yml` con un único servicio `app` que sirve WebSockets y el cliente estático en el puerto interno `2567`.
@@ -103,9 +111,9 @@ Las pruebas unitarias del servidor (`vitest`) cubren:
 - **El número** (`server/test/numero*.test.ts`): derangement de asignaciones, validación de configuración y rango, fase de asignación y pozo de preguntas, rotación de turnos y quórum de «Siguiente», puntaje de aciertos/fallos, fin de partida y garantía de que nadie recibe su propio número.
 - **La Onda** (`server/test/onda*.test.ts`): catálogo de espectros, privacidad del objetivo y posiciones bloqueadas antes de la revelación, cambio de espectro único, puntuación por cercanía y promedio del dador de pista, revelación de 8 s, gracia de 15 s, espectadores y mejor acierto de la partida.
 
-Las pruebas unitarias del cliente (`node --test`) cubren el helper compartido de pluralización en español (`client/src/utils/pluralize.test.ts`).
+Las pruebas unitarias del cliente (`node --test`) cubren el helper compartido de pluralización en español (`client/src/utils/pluralize.test.ts`), la resolución del endpoint del servidor (`client/src/net/endpoint.test.ts`), la decodificación de snapshots y rutas de juego (`client/src/net/snapshot.test.ts`), y la detección de versión desactualizada (`client/src/net/buildVersion.test.ts`).
 
-### Verificación automática de layout móvil (Chromium + WebKit)
+### Verificación automática de layout móvil y E2E (Chromium + WebKit)
 
 La primera vez, instala los navegadores administrados por Playwright (`chromium` y `webkit`):
 
@@ -114,26 +122,31 @@ cd client && npm run check:layout:install
 # equivalente a: cd client && npx playwright install chromium webkit
 ```
 
-Después de compilar cliente y servidor (`cd client && npm run build && cd ../server && npm run build`), ejecuta el recorrido automatizado de 3 jugadores:
+Después de compilar cliente y servidor (`cd client && npm run build && cd ../server && npm run build`), ejecuta las verificaciones automatizadas:
 
 ```bash
+# Recorrido de layout móvil (3 jugadores en los 3 juegos + flujo UX de 8 jugadores)
 cd client && npm run check:layout
+
+# Suites E2E (inicio de partida / unión tardía en los 3 juegos y recarga ante build desactualizado)
+cd client && npm run check:e2e
 ```
 
-El script ejecuta el flujo completo dos veces —en **Chromium** con perfil Android (`Pixel 7`, `360×640`) y en **WebKit** con perfil iPhone (`iPhone 13 Mini`, `375×629`)— validando en cada pantalla de **Impostor** (`home`, `lobby`, `config`, `submission`, `turns`, confirmación de salida en header, `voting`, `revote`, `impostor-guess` y `results`), **El número** (`config` sin flechas nativas en los campos numéricos, con tema con paso (*Precio en colones*), con tema personalizado y como jugador de solo lectura, `assignment` con error inline de preguntas, número asignado con opción de corregirlo y tras corregirlo, y vista de espectador, `play` como jugador en turno, con formulario de adivinar, como observador, como espectador, tras recargar y durante la gracia de desconexión del jugador en turno (y al volver), resultado de intento acertado y fallido, transición del resultado al siguiente turno, y `results` también como espectador) y **La Onda** (`config`, vista del dador de pista con objetivo, cuenta regresiva de pista y cambio de espectro, adivinador esperando la pista con cuenta regresiva, adivinador moviendo el slider antes y después de fijar, espectador unido en curso, pantalla de revelación con marcas y puntos, y resultados finales con mejor acierto) la consistencia de `--page-gutter`, ausencia de desbordamiento horizontal, transiciones asentadas y ajuste del encabezado. Guarda las capturas PNG en `layout-artifacts/chromium/` y `layout-artifacts/webkit/` (ignorado por Git).
+El script `check:layout` ejecuta el flujo completo dos veces —en **Chromium** con perfil Android (`Pixel 7`, `360×640`) y en **WebKit** con perfil iPhone (`iPhone 13 Mini`, `375×629`)— validando en cada pantalla de **Impostor**, **El número** y **La Onda** (más el flujo de **8 jugadores** que verifica el spotlight y botones principales visibles sin scroll, `Ver todos` colapsado por defecto y persistente entre turnos, empates en `MatchResults` y el marcador para no-anfitriones durante la configuración) la consistencia de `--page-gutter`, ausencia de desbordamiento horizontal, transiciones asentadas y ajuste del encabezado. Guarda las capturas PNG en `layout-artifacts/chromium/` y `layout-artifacts/webkit/` (ignorado por Git).
 
 Opcionalmente puedes apuntar a un servidor ya levantado con `LAYOUT_CHECK_URL=http://localhost:2567` o filtrar motores con `LAYOUT_CHECK_ENGINES=chromium` (por defecto ejecuta `chromium,webkit`).
 
-### `check:layout:docker` (hosts sin librerías de WebKit)
+### `check:layout:docker` y `check:e2e:docker` (hosts sin librerías de WebKit)
 
-En distribuciones como Arch Linux faltan las librerías de sistema que requiere Playwright WebKit (`libicu74` / `libxml2.so.2`). Con Docker instalado, compila el servidor y ejecuta la verificación completa (Chromium + WebKit) dentro del contenedor oficial de Playwright:
+En distribuciones como Arch Linux faltan las librerías de sistema que requiere Playwright WebKit (`libicu74` / `libxml2.so.2`). Con Docker instalado, compila servidor y cliente y ejecuta ambas verificaciones completas (Chromium + WebKit) dentro del contenedor oficial de Playwright:
 
 ```bash
 cd server && npm run build && cd ../client && npm run build
-npm run check:layout:docker
+cd client && npm run check:layout:docker
+cd client && npm run check:e2e:docker
 ```
 
-El script usa la imagen `mcr.microsoft.com/playwright:v<versión>-noble`, donde `<versión>` es la versión de Playwright instalada en `client/` (hoy `1.65.2`), monta el repositorio en `/work` y ejecuta `scripts/layout-check.mjs` con tu usuario, de modo que las capturas quedan en `layout-artifacts/`. El servidor se inicia dentro del contenedor desde `server/dist`. Respeta `LAYOUT_CHECK_ENGINES` y permite cambiar la imagen con `LAYOUT_DOCKER_IMAGE`.
+Ambos scripts usan la imagen `mcr.microsoft.com/playwright:v<versión>-noble`, donde `<versión>` es la versión de Playwright instalada en `client/` (hoy `1.65.2`), montan el repositorio en `/work` y ejecutan los scripts con tu usuario, de modo que las capturas quedan en `layout-artifacts/`. El servidor se inicia dentro del contenedor desde `server/dist`. Respetan `LAYOUT_CHECK_ENGINES` y permiten cambiar la imagen con `LAYOUT_DOCKER_IMAGE`.
 
 ## Verificación manual: partida completa de Impostor con 3 pestañas
 

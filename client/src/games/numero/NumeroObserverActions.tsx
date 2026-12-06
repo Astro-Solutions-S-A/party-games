@@ -1,5 +1,4 @@
 import { Button } from "../../components/Button.tsx";
-import { Card } from "../../components/Card.tsx";
 import type { NumeroSnapshot } from "../../net/types.ts";
 import type { SendGameAction } from "./numeroText.ts";
 
@@ -11,7 +10,7 @@ interface NumeroObserverActionsProps {
   onSendGameAction: SendGameAction;
 }
 
-/** What everyone except the player in turn sees: wait, answer verbally, confirm «Siguiente». */
+/** What everyone except the player in turn sees: answer verbally and confirm «Siguiente». */
 export function NumeroObserverActions({
   numero,
   mySessionId,
@@ -25,15 +24,11 @@ export function NumeroObserverActions({
   if (!isParticipant) return null;
 
   return (
-    <Card aria-label="Turno de otro jugador">
-      <div className="card-header">
-        <h3 className="card-title">Turno de {turnPlayerName}</h3>
-        {numero.asked && <span className="pill pill-primary">{progress}</span>}
-      </div>
-      <p className="muted-text">
+    <div className="stack-xs">
+      <p className="field-helper">
         {numero.asked
-          ? `${turnPlayerName} ya preguntó. Confirma cuando hayas respondido para pasar al siguiente turno.`
-          : `Responde en voz alta a las preguntas de ${turnPlayerName}. Podrás confirmar «Siguiente» cuando termine de preguntar.`}
+          ? `${turnPlayerName} ya preguntó. Confirma para pasar al siguiente turno.`
+          : `Responde en voz alta a ${turnPlayerName} y confirma cuando termine.`}
       </p>
       <Button
         size="lg"
@@ -43,6 +38,6 @@ export function NumeroObserverActions({
       >
         {confirmed ? `Confirmado (${progress})` : `Siguiente (${progress})`}
       </Button>
-    </Card>
+    </div>
   );
 }

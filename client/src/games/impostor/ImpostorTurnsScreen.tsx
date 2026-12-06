@@ -1,11 +1,15 @@
 import { Banner } from "../../components/Banner.tsx";
 import { Button } from "../../components/Button.tsx";
 import { Card } from "../../components/Card.tsx";
+import { CollapsiblePlayerList } from "../../components/CollapsiblePlayerList.tsx";
+import { MyStatusLine } from "../../components/MyStatusLine.tsx";
 import {
   PlayerList,
+  type BadgeTone,
   type PlayerBadge,
   type PlayerListItem,
 } from "../../components/PlayerList.tsx";
+import { TurnSpotlight } from "../../components/TurnSpotlight.tsx";
 import { VoteTallyChips } from "../../components/VoteTallyChips.tsx";
 import type {
   ImpostorPrivateState,
@@ -13,7 +17,6 @@ import type {
   VoteOutcomeSnapshot,
 } from "../../net/types.ts";
 import { ImpostorRoleCard } from "./ImpostorRoleCard.tsx";
-import { pluralize } from "../../utils/pluralize.ts";
 
 interface ImpostorTurnsScreenProps {
   roomState: PartyRoomSnapshot;
@@ -58,61 +61,14 @@ function LastVoteOutcomeCard({ outcome }: { outcome: VoteOutcomeSnapshot }) {
   );
 }
 
-function TurnBannerCard({
-  turnNumber,
-  isMyTurn,
-  currentPlayerName,
-  onNextTurn,
-}: {
-  turnNumber: number;
-  isMyTurn: boolean;
-  currentPlayerName: string | undefined;
-  onNextTurn: () => void;
-}) {
-  return (
-    <Card
-      className={`turn-banner${isMyTurn ? " is-my-turn" : ""}`}
-      aria-live="polite"
-    >
-      <div className="turn-banner-top">
-        <span className="section-eyebrow">Turno #{turnNumber}</span>
-        <span className="pill pill-amber">En juego</span>
-      </div>
-      <div className="turn-player-name">
-        {isMyTurn
-          ? "¡Es tu turno!"
-          : currentPlayerName
-            ? `Turno de ${currentPlayerName}`
-            : "Esperando jugador…"}
-      </div>
-      <p className="muted-text">
-        {isMyTurn
-          ? "Di tu pista en voz alta y presiona «Siguiente jugador» cuando termines."
-          : "Escucha la pista con atención. Cuando quieran votar, presionen «Votar»."}
-      </p>
-
-      {isMyTurn && (
-        <Button size="lg" block onClick={onNextTurn}>
-          Siguiente jugador
-        </Button>
-      )}
-    </Card>
-  );
-}
-
-function TurnOrderCard({
-  roomState,
-  mySessionId,
-  ejectedSet,
-  voteRequestSet,
-}: {
-  roomState: PartyRoomSnapshot;
-  mySessionId: string;
-  ejectedSet: Set<string>;
-  voteRequestSet: Set<string>;
-}) {
+function buildTurnOrderItems(
+  roomState: PartyRoomSnapshot,
+  mySessionId: string,
+  ejectedSet: Set<string>,
+  voteRequestSet: Set<string>,
+): PlayerListItem[] {
   const { impostor, playersById } = roomState;
-  const items: PlayerListItem[] = impostor.roundPlayerIds.map((id) => {
+  return impostor.roundPlayerIds.map((id) => {
     const player = playersById[id];
     const isCurrent = id === impostor.currentTurnSessionId;
     const playerEjected = ejectedSet.has(id);
@@ -144,15 +100,68 @@ function TurnOrderCard({
       badges,
     };
   });
+}
 
-  return (
-    <Card aria-label="Orden de turnos">
-      <div className="card-header">
-        <h3 className="card-title">Orden de turnos</h3>
+function myImpostorStatus(
+  isParticipant: boolean,
+  isEjected: boolean,
+  hasRequestedVote: boolean,
+): { status: string; tone: BadgeTone } {
+  if (!isParticipant) return { status: "Espectador", tone: "muted" };
+  if (isEjected) return { status: "Expulsado", tone: "danger" };
+  if (hasRequestedVote) return { status: "Listo para votar", tone: "success" };
+  return { status: "En juego", tone: "primary" };
+}
+
+function ImpostorTurnActions({
+  isActive,
+  isMyTurn,
+  isEjected,
+  hasRequestedVote,
+  voteProgress,
+  onNextTurn,
+  onToggleVoteRequest,
+}: {
+  isActive: boolean;
+  isMyTurn: boolean;
+  isEjected: boolean;
+  hasRequestedVote: boolean;
+  voteProgress: string;
+  onNextTurn: () => void;
+  onToggleVoteRequest: (wantVote: boolean) => void;
+}) {
+  if (isActive) {
+    return (
+      <div className="stack-sm">
+        {isMyTurn && (
+          <Button size="lg" block onClick={onNextTurn}>
+            Siguiente jugador
+          </Button>
+        )}
+        <Button
+          variant={hasRequestedVote ? "warning" : "secondary"}
+          size={isMyTurn ? "md" : "lg"}
+          block
+          onClick={() => onToggleVoteRequest(!hasRequestedVote)}
+        >
+          {hasRequestedVote
+            ? `Listo para votar (${voteProgress}) · Cancelar`
+            : `Votar (${voteProgress})`}
+        </Button>
       </div>
-      <PlayerList items={items} />
-    </Card>
-  );
+    );
+  }
+  if (isEjected) {
+    return (
+      <Banner variant="warning">
+        <span>
+          Fuiste expulsado en esta ronda. Puedes seguir observando hasta que
+          termine.
+        </span>
+      </Banner>
+    );
+  }
+  return null;
 }
 
 export function ImpostorTurnsScreen({
@@ -170,60 +179,68 @@ export function ImpostorTurnsScreen({
   const isActive = isParticipant && !isEjected;
   const isMyTurn = isActive && impostor.currentTurnSessionId === mySessionId;
   const hasRequestedVote = voteRequestSet.has(mySessionId);
+  const currentName = playersById[impostor.currentTurnSessionId]?.name;
+  const voteProgress = `${impostor.voteRequestIds.length}/${impostor.voteRequestsNeeded}`;
+  const myStatus = myImpostorStatus(isParticipant, isEjected, hasRequestedVote);
+  const myScore = playersById[mySessionId]?.score ?? 0;
 
   return (
-    <div className="stack-lg">
+    <div className="stack-md">
       <ImpostorRoleCard privateState={privateState} />
       <LastVoteOutcomeCard outcome={impostor.lastVoteOutcome} />
 
-      {isEjected && (
-        <Banner variant="warning">
-          <span>
-            Fuiste expulsado en esta ronda. Puedes seguir observando hasta que
-            termine.
-          </span>
-        </Banner>
-      )}
-
-      <TurnBannerCard
-        turnNumber={impostor.turnNumber}
+      <TurnSpotlight
+        eyebrow={`Turno #${impostor.turnNumber}`}
+        title={
+          isMyTurn
+            ? "¡Es tu turno!"
+            : currentName
+              ? `Turno de ${currentName}`
+              : "Esperando jugador…"
+        }
+        badge={isMyTurn ? "Tu turno" : "En juego"}
+        badgeTone="amber"
         isMyTurn={isMyTurn}
-        currentPlayerName={playersById[impostor.currentTurnSessionId]?.name}
-        onNextTurn={onNextTurn}
-      />
-
-      {isActive && (
-        <Card>
-          <div className="card-header">
-            <h3 className="card-title">¿Listos para votar?</h3>
-            <span className="pill pill-primary">
-              {impostor.voteRequestIds.length}/{impostor.voteRequestsNeeded}{" "}
-              {pluralize(impostor.voteRequestsNeeded, "necesario", "necesarios")}
-            </span>
-          </div>
-          <p className="muted-text">
-            La votación comienza automáticamente cuando la mayoría de los
-            jugadores conectados presione «Votar».
+        meta={
+          <p className="field-helper">
+            {isMyTurn
+              ? "Di tu pista en voz alta y presiona «Siguiente jugador»."
+              : "Escucha la pista. Presionen «Votar» cuando estén listos."}
           </p>
-          <Button
-            variant={hasRequestedVote ? "warning" : "secondary"}
-            size="lg"
-            block
-            onClick={() => onToggleVoteRequest(!hasRequestedVote)}
-          >
-            {hasRequestedVote
-              ? `Listo para votar (${impostor.voteRequestIds.length}/${impostor.voteRequestsNeeded}) · Cancelar`
-              : `Votar (${impostor.voteRequestIds.length}/${impostor.voteRequestsNeeded})`}
-          </Button>
-        </Card>
-      )}
-
-      <TurnOrderCard
-        roomState={roomState}
-        mySessionId={mySessionId}
-        ejectedSet={ejectedSet}
-        voteRequestSet={voteRequestSet}
+        }
+        actions={
+          <ImpostorTurnActions
+            isActive={isActive}
+            isMyTurn={isMyTurn}
+            isEjected={isEjected}
+            hasRequestedVote={hasRequestedVote}
+            voteProgress={voteProgress}
+            onNextTurn={onNextTurn}
+            onToggleVoteRequest={onToggleVoteRequest}
+          />
+        }
       />
+
+      <MyStatusLine
+        status={myStatus.status}
+        tone={myStatus.tone}
+        detail={isActive ? `Votos: ${voteProgress}` : undefined}
+        points={myScore}
+      />
+
+      <CollapsiblePlayerList
+        count={impostor.roundPlayerIds.length}
+        persistKey={`${roomState.roomCode}:impostor:${roomState.roundNumber}`}
+      >
+        <PlayerList
+          items={buildTurnOrderItems(
+            roomState,
+            mySessionId,
+            ejectedSet,
+            voteRequestSet,
+          )}
+        />
+      </CollapsiblePlayerList>
     </div>
   );
 }

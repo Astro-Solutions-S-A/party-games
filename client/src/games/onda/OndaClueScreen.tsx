@@ -1,19 +1,21 @@
 import { useState } from "react";
 import { Button } from "../../components/Button.tsx";
-import { Card } from "../../components/Card.tsx";
+import { CollapsiblePlayerList } from "../../components/CollapsiblePlayerList.tsx";
+import { MyStatusLine } from "../../components/MyStatusLine.tsx";
 import {
   SpectrumEndpoints,
   SpectrumSlider,
 } from "../../components/SpectrumSlider.tsx";
+import { TurnSpotlight } from "../../components/TurnSpotlight.tsx";
+import { TurnTimerBar } from "../../components/TurnTimerBar.tsx";
 import { useTurnClocks } from "../../hooks/useTurnClocks.ts";
 import type { OndaPrivateState, PartyRoomSnapshot } from "../../net/types.ts";
 import { isOndaSpectator, nameOf, type SendGameAction } from "./ondaText.ts";
 import {
+  OndaCluePlayersList,
   OndaGraceBanner,
   OndaMatchBar,
   OndaSpectatorBanner,
-  OndaSpectrumStatusCard,
-  OndaTurnTimer,
 } from "./OndaSharedCards.tsx";
 
 interface OndaClueScreenProps {
@@ -21,15 +23,6 @@ interface OndaClueScreenProps {
   mySessionId: string;
   privateState: OndaPrivateState | null;
   onSendGameAction: SendGameAction;
-}
-
-interface ClueGiverCardProps {
-  leftLabel: string;
-  rightLabel: string;
-  target: number | null;
-  redrawUsed: boolean;
-  onRedraw: () => void;
-  onStartGuessing: () => void;
 }
 
 function ClueTargetPreview({
@@ -73,23 +66,33 @@ function ClueTargetPreview({
   );
 }
 
-function ClueGiverCard({
+function ClueGiverSpotlight({
   leftLabel,
   rightLabel,
   target,
   redrawUsed,
+  turnMs,
+  turnSecondsTotal,
   onRedraw,
   onStartGuessing,
-}: ClueGiverCardProps) {
+}: {
+  leftLabel: string;
+  rightLabel: string;
+  target: number | null;
+  redrawUsed: boolean;
+  turnMs: number | null;
+  turnSecondsTotal: number;
+  onRedraw: () => void;
+  onStartGuessing: () => void;
+}) {
   const [hidden, setHidden] = useState(false);
 
   return (
-    <Card className="onda-clue-card">
-      <div className="card-header">
-        <div>
-          <span className="section-eyebrow">Tu turno · Das la pista</span>
-          <h2 className="card-title">Da una pista en voz alta</h2>
-        </div>
+    <TurnSpotlight
+      eyebrow="Tu turno · Das la pista"
+      title="Da una pista en voz alta"
+      isMyTurn
+      headerAction={
         <Button
           variant="ghost"
           size="xs"
@@ -97,37 +100,98 @@ function ClueGiverCard({
         >
           {hidden ? "Mostrar objetivo" : "Ocultar objetivo"}
         </Button>
-      </div>
-
-      <ClueTargetPreview
-        hidden={hidden}
-        leftLabel={leftLabel}
-        rightLabel={rightLabel}
-        target={target}
-      />
-
-      <p className="muted-text">
-        Di una palabra o concepto en voz alta que ubique el objetivo en este
-        espectro, sin mencionar números ni señalar la pantalla.
-      </p>
-
-      <div className="stack-sm">
-        <Button size="lg" block disabled={target === null} onClick={onStartGuessing}>
-          Ya di mi pista · Iniciar tiempo
-        </Button>
-        <Button variant="secondary" block disabled={redrawUsed} onClick={onRedraw}>
-          {redrawUsed ? "Cambio de espectro usado" : "Cambiar espectro"}
-        </Button>
-      </div>
-    </Card>
+      }
+      meta={
+        turnMs !== null ? (
+          <TurnTimerBar
+            remainingMs={turnMs}
+            totalSeconds={turnSecondsTotal}
+            ariaLabel="Tiempo para dar la pista"
+            compact
+          />
+        ) : undefined
+      }
+      hero={
+        <ClueTargetPreview
+          hidden={hidden}
+          leftLabel={leftLabel}
+          rightLabel={rightLabel}
+          target={target}
+        />
+      }
+      actions={
+        <div className="stack-sm">
+          <Button
+            size="lg"
+            block
+            disabled={target === null}
+            onClick={onStartGuessing}
+          >
+            Ya di mi pista · Iniciar tiempo
+          </Button>
+          <Button
+            variant="secondary"
+            block
+            disabled={redrawUsed}
+            onClick={onRedraw}
+          >
+            {redrawUsed ? "Cambio de espectro usado" : "Cambiar espectro"}
+          </Button>
+        </div>
+      }
+    />
   );
 }
 
-function clueTimerHelper(isClueGiver: boolean, clueGiverName: string): string {
-  if (isClueGiver) {
-    return "Si termina la cuenta regresiva, el tiempo para adivinar empezará automáticamente y ya no podrás cambiar el espectro.";
-  }
-  return `El tiempo para adivinar empezará cuando ${clueGiverName} pulse el botón o termine la cuenta regresiva.`;
+function GuesserClueSpotlight({
+  clueGiverName,
+  leftLabel,
+  rightLabel,
+  turnMs,
+  turnSecondsTotal,
+}: {
+  clueGiverName: string;
+  leftLabel: string;
+  rightLabel: string;
+  turnMs: number | null;
+  turnSecondsTotal: number;
+}) {
+  return (
+    <TurnSpotlight
+      eyebrow="Fase de pista"
+      title={`Escucha a ${clueGiverName}`}
+      badge="Esperando pista"
+      badgeTone="amber"
+      meta={
+        <>
+          {turnMs !== null && (
+            <TurnTimerBar
+              remainingMs={turnMs}
+              totalSeconds={turnSecondsTotal}
+              ariaLabel="Tiempo para dar la pista"
+              compact
+            />
+          )}
+          <p className="field-helper">
+            El tiempo para adivinar empezará cuando {clueGiverName} pulse el
+            botón o termine la cuenta regresiva.
+          </p>
+        </>
+      }
+      hero={
+        <SpectrumEndpoints leftLabel={leftLabel} rightLabel={rightLabel} />
+      }
+      actions={
+        <div className="spotlight-waiting-inline">
+          <span className="spinner spinner-sm" aria-hidden="true" />
+          <span className="muted-text">
+            <strong>{clueGiverName}</strong> está pensando una pista en voz
+            alta…
+          </span>
+        </div>
+      }
+    />
+  );
 }
 
 export function OndaClueScreen({
@@ -141,54 +205,59 @@ export function OndaClueScreen({
   const isSpectator = isOndaSpectator(onda, mySessionId, privateState);
   const isClueGiver = !isSpectator && onda.clueGiverSessionId === mySessionId;
   const clueGiverName = nameOf(roomState, onda.clueGiverSessionId);
+  const myScore = roomState.playersById[mySessionId]?.score ?? 0;
 
   return (
-    <div className="stack-lg">
+    <div className="stack-md">
       <OndaMatchBar
         onda={onda}
-        badge={isSpectator ? "Espectador" : isClueGiver ? "Das la pista" : "Adivinas"}
+        badge={
+          isSpectator ? "Espectador" : isClueGiver ? "Das la pista" : "Adivinas"
+        }
       />
       {clocks.graceMs !== null && onda.clueGiverSessionId && (
         <OndaGraceBanner playerName={clueGiverName} graceMs={clocks.graceMs} />
       )}
-      {isSpectator && <OndaSpectatorBanner />}
-      {clocks.turnMs !== null && (
-        <OndaTurnTimer
-          remainingMs={clocks.turnMs}
-          totalSeconds={onda.turnSecondsTotal}
-          label="Tiempo para dar la pista"
-          pill={onda.turnSecondsTotal > 0 ? `Máx. ${onda.turnSecondsTotal} s` : undefined}
-          pillTone="amber"
-          helperText={clueTimerHelper(isClueGiver, clueGiverName)}
-        />
-      )}
       {isClueGiver ? (
-        <ClueGiverCard
+        <ClueGiverSpotlight
           key={onda.turnNumber}
           leftLabel={onda.spectrumLeft}
           rightLabel={onda.spectrumRight}
           target={privateState?.target ?? null}
           redrawUsed={onda.redrawUsed}
+          turnMs={clocks.turnMs}
+          turnSecondsTotal={onda.turnSecondsTotal}
           onRedraw={() => onSendGameAction("redraw_spectrum")}
           onStartGuessing={() => onSendGameAction("start_guessing")}
         />
       ) : (
-        <OndaSpectrumStatusCard
-          eyebrow="Fase de pista"
-          title={`Escucha a ${clueGiverName}`}
-          pill="Esperando pista"
+        <GuesserClueSpotlight
+          clueGiverName={clueGiverName}
           leftLabel={onda.spectrumLeft}
           rightLabel={onda.spectrumRight}
-        >
-          <div className="waiting-box">
-            <span className="spinner" aria-hidden="true" />
-            <p className="muted-text text-center">
-              <strong>{clueGiverName}</strong> está pensando una pista en voz
-              alta…
-            </p>
-          </div>
-        </OndaSpectrumStatusCard>
+          turnMs={clocks.turnMs}
+          turnSecondsTotal={onda.turnSecondsTotal}
+        />
       )}
+      <MyStatusLine
+        status={
+          isSpectator
+            ? "Espectador"
+            : isClueGiver
+              ? "Das la pista"
+              : "Adivinas"
+        }
+        tone={isClueGiver ? "amber" : "primary"}
+        detail={!isSpectator && !isClueGiver ? "Esperando pista" : undefined}
+        points={myScore}
+      />
+      {isSpectator && <OndaSpectatorBanner />}
+      <CollapsiblePlayerList
+        count={onda.playerIds.length}
+        persistKey={`${roomState.roomCode}:la-onda:${roomState.roundNumber}`}
+      >
+        <OndaCluePlayersList roomState={roomState} mySessionId={mySessionId} />
+      </CollapsiblePlayerList>
     </div>
   );
 }

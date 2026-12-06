@@ -1,7 +1,12 @@
-import { applyScoreAwards, createZeroAwards, grantPoints } from "../../shared/scoring.js";
+import {
+  applyScoreAwards,
+  createZeroAwards,
+  grantPoints,
+  rankMatchStandings,
+} from "../../shared/scoring.js";
 import type { GameRoomContext } from "../../types.js";
 import type { ImpostorRuntime } from "../ImpostorRuntime.js";
-import type { ImpostorWinner } from "../ImpostorState.js";
+import { ImpostorResultEntry, type ImpostorWinner } from "../ImpostorState.js";
 
 export interface FinishRoundOptions {
   winner: ImpostorWinner;
@@ -61,6 +66,21 @@ export function finishRound(
   impostor.result.impostorGuessCorrect = options.impostorGuessCorrect ?? false;
   for (const [id, pts] of awards.entries()) {
     impostor.result.awardedPoints.set(id, pts);
+  }
+  const rows = Array.from(impostor.roundPlayerIds).map((id) => ({
+    sessionId: id,
+    name: runtime.getPlayerName(ctx, id),
+    matchPoints: awards.get(id) ?? 0,
+    totalPoints: ctx.getPlayer(id)?.score ?? 0,
+  }));
+  for (const row of rankMatchStandings(rows)) {
+    const entry = new ImpostorResultEntry();
+    entry.sessionId = row.sessionId;
+    entry.name = row.name;
+    entry.matchPoints = row.matchPoints;
+    entry.totalPoints = row.totalPoints;
+    entry.rank = row.rank;
+    impostor.result.entries.push(entry);
   }
 
   impostor.currentTurnSessionId = "";

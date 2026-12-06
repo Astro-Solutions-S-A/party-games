@@ -42,8 +42,9 @@ async function openOndaConfig(runCtx, players, baseUrl) {
   await ana.page.locator(".game-card", { hasText: "La Onda" }).click();
   await ana.page.locator(".game-card.is-selected", { hasText: "La Onda" }).waitFor();
   await ana.page.getByRole("button", { name: "Empezar partida" }).click();
-  await waitForAll(players, (page) =>
-    page.getByText("Configuración de la partida").waitFor(),
+  await ana.page.getByText("Configuración de la partida").waitFor();
+  await waitForAll([bruno, carla], (page) =>
+    page.getByText("El anfitrión está configurando…").waitFor(),
   );
 
   await ana.page.getByRole("button", { name: "Disminuir Rondas" }).click();
@@ -132,8 +133,10 @@ export async function runOndaFlow(runCtx, players, baseUrl) {
     await waitForAll([...players, spectator], (page) =>
       page.getByText("Fin de la partida").waitFor({ timeout: 15000 }),
     );
-    await ana.page.getByText("Mejor acierto de la partida").waitFor();
     await verifyScreen(runCtx, ana.page, "onda-07-results", OPTS);
+    await ana.page.getByRole("button", { name: "Detalles de la partida" }).click();
+    await ana.page.getByText("Mejor acierto de la partida").waitFor();
+    await verifyScreen(runCtx, ana.page, "onda-07b-results-details", OPTS);
   } finally {
     if (spectator) await spectator.context.close();
   }

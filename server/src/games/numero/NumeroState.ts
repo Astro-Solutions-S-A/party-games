@@ -57,6 +57,8 @@ export class NumeroResultEntry extends Schema {
   @type("number") attempts: number = 0;
   @type("boolean") guessed: boolean = false;
   @type("number") score: number = 0;
+  @type("number") matchPoints: number = 0;
+  @type("number") rank: number = 0;
 }
 
 export class NumeroState extends Schema {

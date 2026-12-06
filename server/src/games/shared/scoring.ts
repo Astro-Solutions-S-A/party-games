@@ -8,6 +8,13 @@ export interface ScoredPlayer {
   readonly score: number;
 }
 
+export interface RankedStandingInput {
+  readonly sessionId: string;
+  readonly name?: string;
+  readonly matchPoints: number;
+  readonly totalPoints: number;
+}
+
 /**
  * Initializes a round award map with 0 points for every participating player.
  */
@@ -55,4 +62,44 @@ export function applyScoreAwards(
  */
 export function sortByScoreDesc<T extends ScoredPlayer>(players: Iterable<T>): T[] {
   return Array.from(players).sort((a, b) => b.score - a.score);
+}
+
+function compareStandingEntries(a: RankedStandingInput, b: RankedStandingInput): number {
+  if (b.matchPoints !== a.matchPoints) {
+    return b.matchPoints - a.matchPoints;
+  }
+  if (b.totalPoints !== a.totalPoints) {
+    return b.totalPoints - a.totalPoints;
+  }
+  const nameCmp = (a.name ?? "").localeCompare(b.name ?? "", undefined, {
+    sensitivity: "base",
+  });
+  if (nameCmp !== 0) {
+    return nameCmp;
+  }
+  return a.sessionId.localeCompare(b.sessionId);
+}
+
+/**
+ * Sorts match results by `matchPoints` descending (breaking display ties by
+ * `totalPoints` descending, `name` ascending case-insensitively, then `sessionId`
+ * ascending) and assigns competition ranks where equal `matchPoints` share the
+ * same position (e.g. 1, 1, 3). Does not mutate the input array or its items.
+ */
+export function rankMatchStandings<T extends RankedStandingInput>(
+  entries: readonly T[],
+): Array<T & { rank: number }> {
+  const sorted = [...entries].sort(compareStandingEntries);
+  const ranked: Array<T & { rank: number }> = [];
+  let prevRank = 0;
+
+  for (let i = 0; i < sorted.length; i++) {
+    const entry = sorted[i];
+    const rank =
+      i > 0 && entry.matchPoints === sorted[i - 1].matchPoints ? prevRank : i + 1;
+    prevRank = rank;
+    ranked.push({ ...entry, rank });
+  }
+
+  return ranked;
 }

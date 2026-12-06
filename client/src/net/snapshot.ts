@@ -1,6 +1,7 @@
 import type {
   GameCatalogSnapshot,
   ImpostorConfigSnapshot,
+  ImpostorResultEntrySnapshot,
   ImpostorResultSnapshot,
   ImpostorSnapshot,
   ImpostorSubPhase,
@@ -21,6 +22,7 @@ import {
   readMapEntries,
   readNumber,
   readNumberMap,
+  readObjectList,
   readString,
   readStringArray,
 } from "./readers.ts";
@@ -121,6 +123,16 @@ function extractVoteOutcome(
   };
 }
 
+function extractResultEntries(raw: unknown): ImpostorResultEntrySnapshot[] {
+  return readObjectList(raw).map((item) => ({
+    sessionId: readString(item?.sessionId),
+    name: readString(item?.name, "Jugador"),
+    matchPoints: readNumber(item?.matchPoints, 0),
+    totalPoints: readNumber(item?.totalPoints, 0),
+    rank: readNumber(item?.rank, 0),
+  }));
+}
+
 function extractResult(
   raw: Record<string, unknown> | undefined,
 ): ImpostorResultSnapshot {
@@ -133,6 +145,7 @@ function extractResult(
     impostorGuess: readString(raw?.impostorGuess),
     impostorGuessCorrect: readBoolean(raw?.impostorGuessCorrect, false),
     awardedPoints: readNumberMap(raw?.awardedPoints),
+    entries: extractResultEntries(raw?.entries),
   };
 }
 

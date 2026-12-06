@@ -3,6 +3,7 @@ import path from "node:path";
 import { joinPlayer } from "./layout-common.mjs";
 import { runNumeroFlow } from "./layout-numero.mjs";
 import { runOndaFlow } from "./layout-onda.mjs";
+import { runUx8pFlow } from "./layout-ux-8p.mjs";
 import {
   ARTIFACTS_DIR,
   resolveSelectedEngines,
@@ -81,7 +82,9 @@ async function runGameFlow(runCtx, players, baseUrl) {
   await ana.page.getByRole("button", { name: "Comenzar ronda" }).click();
   await runSubmissionStep(runCtx, players);
 
-  for (const player of players) await player.page.getByText("Orden de turnos").waitFor();
+  for (const player of players) {
+    await player.page.getByRole("button", { name: /^Ver todos/ }).waitFor();
+  }
   await verifyScreen(runCtx, ana.page, "05-turns", { expectHeader: true });
 
   await ana.page.getByRole("button", { name: "Salir", exact: true }).click();
@@ -137,15 +140,18 @@ async function runEngineSuite(engineConfig, baseUrl) {
       return { name, context, page: await context.newPage() };
     };
     for (const flow of [
-      { name: "impostor", run: runGameFlow },
-      { name: "numero", run: runNumeroFlow },
-      { name: "onda", run: runOndaFlow },
+      { name: "impostor", run: runGameFlow, seedPlayers: true },
+      { name: "numero", run: runNumeroFlow, seedPlayers: true },
+      { name: "onda", run: runOndaFlow, seedPlayers: true },
+      { name: "ux-8p", run: runUx8pFlow, seedPlayers: false },
     ]) {
       console.log(`--- [${engineConfig.name}] flow: ${flow.name}`);
       const players = [];
-      for (const name of ["Ana", "Bruno", "Carla"]) {
-        const context = await browser.newContext(engineConfig.contextOptions);
-        players.push({ name, context, page: await context.newPage() });
+      if (flow.seedPlayers) {
+        for (const name of ["Ana", "Bruno", "Carla"]) {
+          const context = await browser.newContext(engineConfig.contextOptions);
+          players.push({ name, context, page: await context.newPage() });
+        }
       }
       await flow.run(runCtx, players, baseUrl);
       await Promise.all(players.map((p) => p.context.close()));

@@ -2,6 +2,7 @@ export interface TurnTimerBarProps {
   remainingMs: number;
   totalSeconds: number;
   ariaLabel?: string;
+  compact?: boolean;
 }
 
 function formatClock(ms: number): string {
@@ -15,6 +16,7 @@ export function TurnTimerBar({
   remainingMs,
   totalSeconds,
   ariaLabel = "Tiempo del turno",
+  compact = false,
 }: TurnTimerBarProps) {
   const seconds = Math.max(0, Math.ceil(remainingMs / 1000));
   const ratio =
@@ -24,7 +26,11 @@ export function TurnTimerBar({
   const low = seconds <= 10;
 
   return (
-    <div className="turn-timer" role="timer" aria-label={ariaLabel}>
+    <div
+      className={`turn-timer${compact ? " is-compact" : ""}`}
+      role="timer"
+      aria-label={ariaLabel}
+    >
       <span className={`turn-timer-value${low ? " is-low" : ""}`}>
         {formatClock(remainingMs)}
       </span>

@@ -2,6 +2,7 @@ import {
   readBoolean,
   readNumber,
   readNumberMap,
+  readObjectList,
   readString,
   readStringArray,
 } from "./readers.ts";
@@ -31,13 +32,6 @@ function parseEndReason(raw: unknown): NumeroEndReason {
     : "";
 }
 
-function readList(raw: unknown): Record<string, unknown>[] {
-  if (!raw || typeof raw !== "object") return [];
-  const iterable = raw as Iterable<Record<string, unknown>>;
-  if (typeof iterable[Symbol.iterator] !== "function") return [];
-  return Array.from(iterable);
-}
-
 function extractConfig(raw: Raw): NumeroConfigSnapshot {
   return {
     themeId: readString(raw?.themeId, "edad"),
@@ -64,7 +58,7 @@ function extractLastGuess(raw: Raw): NumeroLastGuessSnapshot {
 }
 
 function extractThemes(raw: unknown): NumeroThemeSnapshot[] {
-  return readList(raw).map((item) => ({
+  return readObjectList(raw).map((item) => ({
     id: readString(item?.id),
     label: readString(item?.label),
     suggestedMin: readNumber(item?.suggestedMin, 1),
@@ -75,7 +69,7 @@ function extractThemes(raw: unknown): NumeroThemeSnapshot[] {
 }
 
 function extractResults(raw: unknown): NumeroResultEntrySnapshot[] {
-  return readList(raw).map((item) => ({
+  return readObjectList(raw).map((item) => ({
     sessionId: readString(item?.sessionId),
     name: readString(item?.name, "Jugador"),
     number: readNumber(item?.number, 0),
@@ -84,6 +78,8 @@ function extractResults(raw: unknown): NumeroResultEntrySnapshot[] {
     attempts: readNumber(item?.attempts, 0),
     guessed: readBoolean(item?.guessed, false),
     score: readNumber(item?.score, 0),
+    matchPoints: readNumber(item?.matchPoints, 0),
+    rank: readNumber(item?.rank, 0),
   }));
 }
 

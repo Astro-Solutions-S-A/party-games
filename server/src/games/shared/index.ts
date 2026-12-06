@@ -5,11 +5,13 @@ export {
   majorityThreshold,
 } from "./QuorumTracker.js";
 export {
+  type RankedStandingInput,
   type ScoreAwardTarget,
   type ScoredPlayer,
   applyScoreAwards,
   createZeroAwards,
   grantPoints,
+  rankMatchStandings,
   sortByScoreDesc,
 } from "./scoring.js";
 export {

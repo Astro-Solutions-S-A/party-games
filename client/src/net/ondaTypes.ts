@@ -42,6 +42,7 @@ export interface OndaResultEntrySnapshot {
   name: string;
   totalPoints: number;
   matchPoints: number;
+  rank: number;
 }
 
 export interface OndaBestGuessSnapshot {

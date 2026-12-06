@@ -1,11 +1,12 @@
-import { Button } from "../../components/Button.tsx";
-import { Card, type CardVariant } from "../../components/Card.tsx";
-import { HostActionFooter } from "../../components/HostActionFooter.tsx";
+import type { CardVariant } from "../../components/Card.tsx";
+import {
+  MatchResults,
+  MatchResultsFooter,
+} from "../../components/MatchResults.tsx";
 import type {
   ImpostorResultSnapshot,
   PartyRoomSnapshot,
 } from "../../net/types.ts";
-import { Scoreboard } from "../../screens/Scoreboard.tsx";
 
 interface ImpostorResultsScreenProps {
   roomState: PartyRoomSnapshot;
@@ -15,35 +16,22 @@ interface ImpostorResultsScreenProps {
   onReturnToLobby: () => void;
 }
 
-function ResultsSummaryCard({
-  roundNumber,
-  result,
-}: {
-  roundNumber: number;
-  result: ImpostorResultSnapshot;
-}) {
-  const winnerHeading =
-    result.winner === "crew"
-      ? "¡Ganan los inocentes!"
-      : result.winner === "impostor_steal"
-        ? "¡El impostor robó la ronda!"
-        : result.winner === "impostor"
-          ? "¡Gana el impostor!"
-          : "Ronda finalizada";
+function winnerHeadingOf(winner: ImpostorResultSnapshot["winner"]): string {
+  if (winner === "crew") return "¡Ganan los inocentes!";
+  if (winner === "impostor_steal") return "¡El impostor robó la ronda!";
+  if (winner === "impostor") return "¡Gana el impostor!";
+  return "Ronda finalizada";
+}
 
-  const cardVariant: CardVariant =
-    result.winner === "crew"
-      ? "success"
-      : result.winner === "cancelled"
-        ? "info"
-        : "impostor";
+function winnerVariantOf(winner: ImpostorResultSnapshot["winner"]): CardVariant {
+  if (winner === "crew") return "success";
+  if (winner === "cancelled") return "info";
+  return "impostor";
+}
 
+function ImpostorResultDetails({ result }: { result: ImpostorResultSnapshot }) {
   return (
-    <Card variant={cardVariant}>
-      <span className="section-eyebrow">Resultado · Ronda {roundNumber}</span>
-      <h2 className="reveal-title">{winnerHeading}</h2>
-      {result.reason && <p className="result-reason">{result.reason}</p>}
-
+    <div className="stack-sm">
       <div className="reveal-grid">
         <div className="reveal-stat">
           <span className="reveal-stat-label">El impostor era</span>
@@ -72,50 +60,7 @@ function ResultsSummaryCard({
           </div>
         </div>
       )}
-    </Card>
-  );
-}
-
-function ResultsActionsFooter({
-  isHost,
-  connectedCount,
-  onNewRound,
-  onOpenConfig,
-  onReturnToLobby,
-}: {
-  isHost: boolean;
-  connectedCount: number;
-  onNewRound: () => void;
-  onOpenConfig: () => void;
-  onReturnToLobby: () => void;
-}) {
-  return (
-    <HostActionFooter
-      isHost={isHost}
-      waitingText="Esperando a que el anfitrión inicie una nueva ronda o vuelva a la sala…"
-    >
-      <Button
-        size="lg"
-        block
-        disabled={connectedCount < 3}
-        onClick={onNewRound}
-      >
-        Nueva ronda
-      </Button>
-      {connectedCount < 3 && (
-        <p className="muted-text text-center">
-          Se necesitan al menos 3 jugadores conectados para iniciar otra ronda.
-        </p>
-      )}
-      <div className="button-row-2">
-        <Button variant="secondary" onClick={onOpenConfig}>
-          Configuración
-        </Button>
-        <Button variant="ghost" onClick={onReturnToLobby}>
-          Volver a la sala
-        </Button>
-      </div>
-    </HostActionFooter>
+    </div>
   );
 }
 
@@ -127,31 +72,30 @@ export function ImpostorResultsScreen({
   onReturnToLobby,
 }: ImpostorResultsScreenProps) {
   const { impostor, hostSessionId, players } = roomState;
-  const isHost = hostSessionId === mySessionId;
   const connectedCount = players.filter((p) => p.connected).length;
 
   return (
-    <div className="stack-lg">
-      <ResultsSummaryCard
-        roundNumber={roomState.roundNumber}
-        result={impostor.result}
-      />
-
-      <Scoreboard
-        players={players}
-        hostSessionId={hostSessionId}
-        mySessionId={mySessionId}
-        awardedPoints={impostor.result.awardedPoints}
-        title="Puntos de la ronda y marcador"
-      />
-
-      <ResultsActionsFooter
-        isHost={isHost}
-        connectedCount={connectedCount}
-        onNewRound={onNewRound}
-        onOpenConfig={onOpenConfig}
-        onReturnToLobby={onReturnToLobby}
-      />
-    </div>
+    <MatchResults
+      eyebrow={`Resultado · Ronda ${roomState.roundNumber}`}
+      title={winnerHeadingOf(impostor.result.winner)}
+      subtitle={impostor.result.reason || undefined}
+      variant={winnerVariantOf(impostor.result.winner)}
+      entries={impostor.result.entries}
+      mySessionId={mySessionId}
+      details={<ImpostorResultDetails result={impostor.result} />}
+      footer={
+        <MatchResultsFooter
+          isHost={hostSessionId === mySessionId}
+          connectedCount={connectedCount}
+          minPlayers={3}
+          waitingText="Esperando a que el anfitrión inicie una nueva ronda o vuelva a la sala…"
+          newMatchLabel="Nueva ronda"
+          minPlayersText="Se necesitan al menos 3 jugadores conectados para iniciar otra ronda."
+          onNewMatch={onNewRound}
+          onOpenConfig={onOpenConfig}
+          onReturnToLobby={onReturnToLobby}
+        />
+      }
+    />
   );
 }

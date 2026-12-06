@@ -38,6 +38,7 @@ export function startAssignmentPhase(
   for (const player of players) {
     ctx.state.numero.playerIds.push(player.sessionId);
     runtime.names.set(player.sessionId, player.name);
+    runtime.matchPoints.set(player.sessionId, 0);
   }
   runtime.assignments = buildDerangement(
     players.map((p) => p.sessionId),
@@ -209,5 +210,6 @@ export function removePlayerFromAssignment(
   const playerIdx = numero.playerIds.indexOf(sessionId);
   if (playerIdx !== -1) numero.playerIds.splice(playerIdx, 1);
   runtime.numbers.delete(sessionId);
+  runtime.matchPoints.delete(sessionId);
   runtime.syncPrivateStateToAllConnected(ctx);
 }

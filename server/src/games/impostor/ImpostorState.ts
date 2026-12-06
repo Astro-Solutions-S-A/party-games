@@ -54,6 +54,14 @@ export class VoteOutcome extends Schema {
   }
 }
 
+export class ImpostorResultEntry extends Schema {
+  @type("string") sessionId: string = "";
+  @type("string") name: string = "";
+  @type("number") matchPoints: number = 0;
+  @type("number") totalPoints: number = 0;
+  @type("number") rank: number = 0;
+}
+
 export class ImpostorResult extends Schema {
   @type("string") winner: string = "";
   @type("string") reason: string = "";
@@ -64,6 +72,7 @@ export class ImpostorResult extends Schema {
   @type("string") impostorGuess: string = "";
   @type("boolean") impostorGuessCorrect: boolean = false;
   @type({ map: "number" }) awardedPoints = new MapSchema<number>();
+  @type([ImpostorResultEntry]) entries = new ArraySchema<ImpostorResultEntry>();
 
   reset(): void {
     this.winner = "";
@@ -74,6 +83,7 @@ export class ImpostorResult extends Schema {
     this.impostorGuess = "";
     this.impostorGuessCorrect = false;
     this.awardedPoints.clear();
+    this.entries.clear();
   }
 }
 

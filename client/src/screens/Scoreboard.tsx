@@ -10,6 +10,16 @@ interface ScoreboardProps {
   title?: string;
 }
 
+function competitionRanks(sorted: PlayerSnapshot[]): number[] {
+  const ranks: number[] = [];
+  for (let i = 0; i < sorted.length; i += 1) {
+    ranks.push(
+      i > 0 && sorted[i].score === sorted[i - 1].score ? ranks[i - 1] : i + 1,
+    );
+  }
+  return ranks;
+}
+
 export function Scoreboard({
   players,
   hostSessionId,
@@ -20,6 +30,7 @@ export function Scoreboard({
   const sorted = [...players].sort((a, b) =>
     b.score !== a.score ? b.score - a.score : a.joinOrder - b.joinOrder,
   );
+  const ranks = competitionRanks(sorted);
 
   return (
     <Card aria-label={title}>
@@ -45,7 +56,7 @@ export function Scoreboard({
                   !player.connected ? " is-disconnected" : ""
                 }`}
               >
-                <span className="scoreboard-rank">#{index + 1}</span>
+                <span className="scoreboard-rank">#{ranks[index]}</span>
                 <div className="scoreboard-player">
                   <span className="player-name">{player.name}</span>
                   <div className="badge-row">

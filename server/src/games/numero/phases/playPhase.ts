@@ -255,7 +255,9 @@ export function handleGuess(
   }
   numero.attempts.set(sessionId, (numero.attempts.get(sessionId) ?? 0) + 1);
   const correct = guess === secret.value;
-  ctx.awardPoints(sessionId, correct ? numero.config.pointsCorrect : -numero.config.pointsWrong);
+  const delta = correct ? numero.config.pointsCorrect : -numero.config.pointsWrong;
+  ctx.awardPoints(sessionId, delta);
+  runtime.matchPoints.set(sessionId, (runtime.matchPoints.get(sessionId) ?? 0) + delta);
   numero.lastGuess.seq += 1;
   numero.lastGuess.at = Date.now();
   numero.lastGuess.sessionId = sessionId;

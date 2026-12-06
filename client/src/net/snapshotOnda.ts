@@ -86,6 +86,7 @@ function extractResultEntries(raw: unknown): OndaResultEntrySnapshot[] {
     name: readString(item?.name, "Jugador"),
     totalPoints: readNumber(item?.totalPoints, 0),
     matchPoints: readNumber(item?.matchPoints, 0),
+    rank: readNumber(item?.rank, 0),
   }));
 }
 

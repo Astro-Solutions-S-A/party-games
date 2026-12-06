@@ -1,7 +1,7 @@
 import { joinPlayer, createRoomAs } from "./layout-common.mjs";
 import { resolveSelectedEngines, startServerIfNeeded } from "./layout-helpers.mjs";
 
-const CONFIG_TEXT = "Configuración de la partida";
+const WAITING_CONFIG_TEXT = "El anfitrión está configurando…";
 const FALLBACK_TEXT = "Juego no disponible";
 const STALE_ID = "stale-build-id";
 
@@ -56,7 +56,8 @@ async function scenario(browser, engine, baseUrl, realId, kind) {
     await host.locator(".game-card", { hasText: "El número" }).click();
     await host.locator(".game-card.is-selected", { hasText: "El número" }).waitFor();
     await host.getByRole("button", { name: "Empezar partida" }).click();
-    await bruno.getByText(CONFIG_TEXT).waitFor({ timeout: 5000 });
+    await bruno.getByText(WAITING_CONFIG_TEXT).waitFor({ timeout: 5000 });
+    await bruno.locator(".scoreboard-list").waitFor({ state: "visible", timeout: 5000 });
     if (kind === "reconnect" && stale.served === 0) {
       throw new Error("stale bundle was never served");
     }

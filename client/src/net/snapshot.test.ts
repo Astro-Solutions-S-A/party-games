@@ -51,3 +51,53 @@ test("fallback only for a decoded, unknown game id", () => {
   assert.equal(resolveGameRoute(extractRoomSnapshot(full("impostor"))), "impostor");
   assert.equal(resolveGameRoute(extractRoomSnapshot(full("", "lobby"))), "lobby");
 });
+
+test("extracts ranked result entries for impostor, numero, and onda", () => {
+  const snap = extractRoomSnapshot({
+    ...full("impostor", "results"),
+    impostor: {
+      subPhase: "results",
+      result: {
+        winner: "crew",
+        entries: [
+          { sessionId: "a", name: "Ana", matchPoints: 10, totalPoints: 20, rank: 1 },
+          { sessionId: "b", name: "Bruno", matchPoints: 10, totalPoints: 15, rank: 1 },
+          { sessionId: "c", name: "Carla", matchPoints: 0, totalPoints: 5, rank: 3 },
+        ],
+      },
+    },
+    numero: {
+      subPhase: "results",
+      results: [
+        {
+          sessionId: "a",
+          name: "Ana",
+          number: 42,
+          assignerSessionId: "b",
+          assignerName: "Bruno",
+          attempts: 1,
+          guessed: true,
+          score: 30,
+          matchPoints: 10,
+          rank: 1,
+        },
+      ],
+    },
+    onda: {
+      subPhase: "results",
+      result: {
+        reason: "rounds_completed",
+        entries: [
+          { sessionId: "a", name: "Ana", totalPoints: 12, matchPoints: 7, rank: 1 },
+          { sessionId: "b", name: "Bruno", totalPoints: 10, matchPoints: 7, rank: 1 },
+        ],
+      },
+    },
+  });
+
+  assert.deepEqual(snap.impostor.result.entries.map((e) => e.rank), [1, 1, 3]);
+  assert.equal(snap.impostor.result.entries[0].totalPoints, 20);
+  assert.equal(snap.numero.results[0].matchPoints, 10);
+  assert.equal(snap.numero.results[0].rank, 1);
+  assert.deepEqual(snap.onda.result.entries.map((e) => e.rank), [1, 1]);
+});

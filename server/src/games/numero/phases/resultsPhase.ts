@@ -1,4 +1,4 @@
-import { sortByScoreDesc } from "../../shared/scoring.js";
+import { rankMatchStandings } from "../../shared/scoring.js";
 import type { GameRoomContext } from "../../types.js";
 import { fillMissingNumbers } from "../numbers.js";
 import { NumeroResultEntry } from "../NumeroState.js";
@@ -20,10 +20,11 @@ export function finishGame(
   const rows = runtime.getPlayerIds(ctx).map((id) => ({
     sessionId: id,
     name: runtime.getName(ctx, id),
-    score: ctx.getPlayer(id)?.score ?? 0,
+    matchPoints: runtime.matchPoints.get(id) ?? 0,
+    totalPoints: ctx.getPlayer(id)?.score ?? 0,
   }));
   numero.results.clear();
-  for (const row of sortByScoreDesc(rows)) {
+  for (const row of rankMatchStandings(rows)) {
     const assigned = runtime.numbers.get(row.sessionId);
     const entry = new NumeroResultEntry();
     entry.sessionId = row.sessionId;
@@ -35,7 +36,9 @@ export function finishGame(
       : SERVER_ASSIGNER_NAME;
     entry.attempts = numero.attempts.get(row.sessionId) ?? 0;
     entry.guessed = runtime.isRetired(ctx, row.sessionId);
-    entry.score = row.score;
+    entry.score = row.totalPoints;
+    entry.matchPoints = row.matchPoints;
+    entry.rank = row.rank;
     numero.results.push(entry);
   }
 

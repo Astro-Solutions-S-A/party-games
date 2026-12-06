@@ -28,6 +28,7 @@ export class NumeroRuntime {
   questions: PoolQuestion[] = [];
   suggestions: string[] = [];
   readonly names = new Map<string, string>();
+  readonly matchPoints = new Map<string, number>();
   readonly turnRotation = new TurnRotation();
   readonly nextQuorum = new QuorumTracker();
   readonly playedThisRound = new Set<string>();
@@ -48,6 +49,7 @@ export class NumeroRuntime {
     this.questions = [];
     this.suggestions = [];
     this.names.clear();
+    this.matchPoints.clear();
     this.turnRotation.reset();
     this.nextQuorum.clear();
     this.playedThisRound.clear();

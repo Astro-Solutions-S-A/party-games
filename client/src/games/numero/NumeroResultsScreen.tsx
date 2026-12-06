@@ -1,16 +1,13 @@
-import { Button } from "../../components/Button.tsx";
-import { Card } from "../../components/Card.tsx";
-import { HostActionFooter } from "../../components/HostActionFooter.tsx";
+import {
+  MatchResults,
+  MatchResultsFooter,
+} from "../../components/MatchResults.tsx";
 import type {
   NumeroResultEntrySnapshot,
   PartyRoomSnapshot,
 } from "../../net/types.ts";
 import { formatCount } from "../../utils/pluralize.ts";
-import {
-  endReasonText,
-  formatNumber,
-  minPlayersOf,
-} from "./numeroText.ts";
+import { endReasonText, formatNumber, minPlayersOf } from "./numeroText.ts";
 import { NumeroThemeBar } from "./NumeroThemeBar.tsx";
 
 interface NumeroResultsScreenProps {
@@ -21,7 +18,7 @@ interface NumeroResultsScreenProps {
   onReturnToLobby: () => void;
 }
 
-function ResultRow({
+function NumeroDetailRow({
   entry,
   isMe,
 }: {
@@ -42,10 +39,6 @@ function ResultRow({
         <span className="badge badge-muted">
           {formatCount(entry.attempts, "intento", "intentos")}
         </span>
-        <span className="badge badge-amber">
-          {entry.score > 0 ? "+" : ""}
-          {entry.score} pts
-        </span>
       </div>
       <span className="field-helper">Número asignado por {entry.assignerName}</span>
     </li>
@@ -60,52 +53,50 @@ export function NumeroResultsScreen({
   onReturnToLobby,
 }: NumeroResultsScreenProps) {
   const { numero } = roomState;
-  const isHost = roomState.hostSessionId === mySessionId;
   const connectedCount = roomState.players.filter((p) => p.connected).length;
   const minPlayers = minPlayersOf(roomState);
+  const entries = numero.results.map((entry) => ({
+    sessionId: entry.sessionId,
+    name: entry.name,
+    matchPoints: entry.matchPoints,
+    totalPoints: entry.score,
+    rank: entry.rank,
+  }));
 
   return (
-    <div className="stack-lg">
+    <div className="stack-md">
       <NumeroThemeBar numero={numero} />
-      <Card>
-        <div className="card-header">
-          <div>
-            <span className="section-eyebrow">Resultados</span>
-            <h2 className="card-title">Fin de la partida</h2>
-          </div>
-        </div>
-        <p className="muted-text">{endReasonText(numero.endReason)}</p>
-        <ol className="numero-result-list">
-          {numero.results.map((entry) => (
-            <ResultRow
-              key={entry.sessionId}
-              entry={entry}
-              isMe={entry.sessionId === mySessionId}
-            />
-          ))}
-        </ol>
-      </Card>
-      <HostActionFooter
-        isHost={isHost}
-        waitingText="Esperando a que el anfitrión inicie otra partida o vuelva a la sala…"
-      >
-        <Button size="lg" block disabled={connectedCount < minPlayers} onClick={onNewRound}>
-          Nueva partida
-        </Button>
-        {connectedCount < minPlayers && (
-          <p className="muted-text text-center">
-            Se necesitan al menos {minPlayers} jugadores conectados.
-          </p>
-        )}
-        <div className="button-row-2">
-          <Button variant="secondary" onClick={onOpenConfig}>
-            Configuración
-          </Button>
-          <Button variant="ghost" onClick={onReturnToLobby}>
-            Volver a la sala
-          </Button>
-        </div>
-      </HostActionFooter>
+      <MatchResults
+        eyebrow="Resultados"
+        title="Fin de la partida"
+        subtitle={endReasonText(numero.endReason)}
+        entries={entries}
+        mySessionId={mySessionId}
+        details={
+          <ol className="numero-result-list">
+            {numero.results.map((entry) => (
+              <NumeroDetailRow
+                key={entry.sessionId}
+                entry={entry}
+                isMe={entry.sessionId === mySessionId}
+              />
+            ))}
+          </ol>
+        }
+        footer={
+          <MatchResultsFooter
+            isHost={roomState.hostSessionId === mySessionId}
+            connectedCount={connectedCount}
+            minPlayers={minPlayers}
+            waitingText="Esperando a que el anfitrión inicie otra partida o vuelva a la sala…"
+            newMatchLabel="Nueva partida"
+            minPlayersText={`Se necesitan al menos ${minPlayers} jugadores conectados.`}
+            onNewMatch={onNewRound}
+            onOpenConfig={onOpenConfig}
+            onReturnToLobby={onReturnToLobby}
+          />
+        }
+      />
     </div>
   );
 }

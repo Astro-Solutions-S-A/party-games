@@ -44,15 +44,18 @@ async function openLobbyAndConfig(runCtx, players, baseUrl) {
   await verifyScreen(runCtx, ana.page, "n00-lobby-numero-selected", OPTS);
 
   await ana.page.getByRole("button", { name: "Empezar partida" }).click();
-  await waitForAll(players, (page) => page.getByText("Configuración de la partida").waitFor());
+  await ana.page.getByText("Configuración de la partida").waitFor();
+  await waitForAll([bruno, carla], (page) =>
+    page.getByText("El anfitrión está configurando…").waitFor(),
+  );
   await verifyScreen(runCtx, ana.page, "n01-config", OPTS);
 
   await ana.page.getByRole("button", { name: "Precio en colones" }).click();
   await ana.page.getByText("100 valores posibles").waitFor();
   await ana.page.getByText(/de 500 en 500/).first().waitFor();
   await verifyScreen(runCtx, ana.page, "n01a-config-stepped-theme", OPTS);
-  await bruno.page.getByText("100 valores posibles").waitFor();
-  await verifyScreen(runCtx, bruno.page, "n01c-config-readonly", OPTS);
+  await bruno.page.locator(".scoreboard-list").waitFor({ state: "visible" });
+  await verifyScreen(runCtx, bruno.page, "n01c-config-scoreboard", OPTS);
 
   await ana.page.getByRole("button", { name: "Personalizado" }).click();
   await ana.page.locator("#numero-custom-label").fill("Peso en kilos");

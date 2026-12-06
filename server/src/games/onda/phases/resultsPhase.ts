@@ -1,4 +1,4 @@
-import { sortByScoreDesc } from "../../shared/scoring.js";
+import { rankMatchStandings } from "../../shared/scoring.js";
 import type { GameRoomContext } from "../../types.js";
 import type { OndaRuntime } from "../OndaRuntime.js";
 import { OndaResultEntry } from "../OndaState.js";
@@ -32,16 +32,17 @@ export function finishMatch(
   const rows = runtime.getPlayerIds(ctx).map((id) => ({
     sessionId: id,
     name: runtime.getName(ctx, id),
-    score: ctx.getPlayer(id)?.score ?? 0,
+    totalPoints: ctx.getPlayer(id)?.score ?? 0,
     matchPoints: runtime.matchPoints.get(id) ?? 0,
   }));
 
-  for (const row of sortByScoreDesc(rows)) {
+  for (const row of rankMatchStandings(rows)) {
     const entry = new OndaResultEntry();
     entry.sessionId = row.sessionId;
     entry.name = row.name;
-    entry.totalPoints = row.score;
+    entry.totalPoints = row.totalPoints;
     entry.matchPoints = row.matchPoints;
+    entry.rank = row.rank;
     onda.result.entries.push(entry);
   }
 

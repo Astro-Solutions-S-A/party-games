@@ -24,12 +24,30 @@ async function findTurnPlayer(players, timeoutMs = 10000) {
   throw new Error("Nobody has the turn");
 }
 
+async function togglePlayersList(page, shouldExpand) {
+  const trigger = page.getByRole("button", { name: /^Ver todos/ });
+  await trigger.waitFor({ state: "visible" });
+  const expanded = (await trigger.getAttribute("aria-expanded")) === "true";
+  if (expanded !== shouldExpand) await trigger.click();
+}
+
 async function assertOwnNumberHidden(page) {
+  const spotlight = page.locator("[data-spotlight-number]");
+  if (await spotlight.isVisible()) {
+    const val = (await spotlight.textContent()).trim();
+    const isMyTurn = await page.getByRole("heading", TURN_HEADING).isVisible();
+    if (isMyTurn && val !== "?") {
+      throw new Error(`Own number leaked in spotlight: "${val}"`);
+    }
+  }
+  await togglePlayersList(page, true);
   const own = await page.locator(".numero-number-row.is-me .numero-big-number").textContent();
   if (own.trim() !== "?") throw new Error(`Own number leaked on play screen: "${own}"`);
+  await togglePlayersList(page, false);
 }
 
 async function assertSpectatorBoard(page) {
+  await togglePlayersList(page, true);
   const rows = await page.locator(".numero-number-row .numero-big-number").allTextContents();
   const cleaned = rows.map((t) => t.trim());
   if (cleaned.length !== 3 || cleaned.some((t) => t === "?")) {
@@ -41,6 +59,7 @@ async function assertSpectatorBoard(page) {
   if ((await page.getByRole("button", { name: /Siguiente|Adivinar|Ya pregunt/ }).count()) !== 0) {
     throw new Error("Spectator must not have turn actions");
   }
+  await togglePlayersList(page, false);
 }
 
 /** During the 8 s result window the next holder sees "Sigue tú" and no turn actions or timer. */
@@ -65,7 +84,9 @@ async function upcomingHolderWindow(runCtx, candidates) {
 async function wrongGuessTurn(runCtx, players, spectator) {
   const turn = await findTurnPlayer(players);
   const observers = players.filter((p) => p !== turn);
-  for (const p of [...players, spectator]) await p.page.getByText("Números de los demás").waitFor();
+  for (const p of [...players, spectator]) {
+    await p.page.getByRole("button", { name: /^Ver todos/ }).waitFor();
+  }
   await assertOwnNumberHidden(turn.page);
   await assertSpectatorBoard(spectator.page);
   await verifyScreen(runCtx, turn.page, "n03-play-turn", OPTS);
@@ -149,7 +170,7 @@ export async function runNumeroPlay(runCtx, players, spectator, baseUrl) {
   await askTurn(runCtx, players);
 
   await carla.page.reload({ waitUntil: "networkidle" });
-  await carla.page.getByText("Números de los demás").waitFor();
+  await carla.page.getByRole("button", { name: /^Ver todos/ }).waitFor();
   await assertOwnNumberHidden(carla.page);
   await verifyScreen(runCtx, carla.page, "n05d-play-after-reload", OPTS);
 

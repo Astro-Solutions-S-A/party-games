@@ -1,14 +1,10 @@
-import type { ReactNode } from "react";
 import { Banner } from "../../components/Banner.tsx";
-import { Card } from "../../components/Card.tsx";
 import {
   PlayerList,
   type PlayerListItem,
 } from "../../components/PlayerList.tsx";
-import { SpectrumEndpoints } from "../../components/SpectrumSlider.tsx";
-import { TurnTimerBar } from "../../components/TurnTimerBar.tsx";
 import type { OndaStateSnapshot, PartyRoomSnapshot } from "../../net/types.ts";
-import { countConnectedLocked, nameOf } from "./ondaText.ts";
+import { nameOf } from "./ondaText.ts";
 
 export function OndaMatchBar({
   onda,
@@ -64,68 +60,36 @@ export function OndaGraceBanner({
   );
 }
 
-export function OndaTurnTimer({
-  remainingMs,
-  totalSeconds,
-  label = "Tiempo para adivinar",
-  pill,
-  pillTone = "primary",
-  helperText,
+export function OndaCluePlayersList({
+  roomState,
+  mySessionId,
 }: {
-  remainingMs: number;
-  totalSeconds: number;
-  label?: string;
-  pill?: string;
-  pillTone?: "primary" | "amber" | "muted";
-  helperText?: string;
+  roomState: PartyRoomSnapshot;
+  mySessionId: string;
 }) {
-  return (
-    <Card>
-      <div className="card-header">
-        <span className="section-eyebrow">{label}</span>
-        {pill && <span className={`pill pill-${pillTone}`}>{pill}</span>}
-      </div>
-      <TurnTimerBar
-        remainingMs={remainingMs}
-        totalSeconds={totalSeconds}
-        ariaLabel={label}
-      />
-      {helperText && <p className="field-helper">{helperText}</p>}
-    </Card>
-  );
+  const { onda, playersById } = roomState;
+  const items: PlayerListItem[] = onda.playerIds.map((id) => {
+    const connected = playersById[id]?.connected ?? false;
+    const isClueGiver = id === onda.clueGiverSessionId;
+    return {
+      id,
+      name: nameOf(roomState, id),
+      statusDot: connected ? "online" : "offline",
+      isMe: id === mySessionId,
+      isCurrentTurn: isClueGiver,
+      isDisconnected: !connected,
+      badges: !connected
+        ? [{ label: "Desconectado", tone: "danger" }]
+        : isClueGiver
+          ? [{ label: "Da la pista", tone: "amber" }]
+          : [{ label: "Adivina", tone: "muted" }],
+    };
+  });
+
+  return <PlayerList items={items} />;
 }
 
-export function OndaSpectrumStatusCard({
-  eyebrow,
-  title,
-  pill,
-  leftLabel,
-  rightLabel,
-  children,
-}: {
-  eyebrow: string;
-  title: string;
-  pill?: string;
-  leftLabel: string;
-  rightLabel: string;
-  children: ReactNode;
-}) {
-  return (
-    <Card>
-      <div className="card-header">
-        <div>
-          <span className="section-eyebrow">{eyebrow}</span>
-          <h2 className="card-title">{title}</h2>
-        </div>
-        {pill && <span className="pill pill-amber">{pill}</span>}
-      </div>
-      <SpectrumEndpoints leftLabel={leftLabel} rightLabel={rightLabel} />
-      {children}
-    </Card>
-  );
-}
-
-export function OndaLockStatusCard({
+export function OndaLockStatusList({
   roomState,
   mySessionId,
 }: {
@@ -134,7 +98,6 @@ export function OndaLockStatusCard({
 }) {
   const { onda, playersById } = roomState;
   const lockedSet = new Set(onda.lockedGuesserIds);
-  const lockedConnectedCount = countConnectedLocked(roomState);
   const guesserIds = onda.playerIds.filter(
     (id) => id !== onda.clueGiverSessionId,
   );
@@ -156,15 +119,5 @@ export function OndaLockStatusCard({
     };
   });
 
-  return (
-    <Card variant="subtle">
-      <div className="card-header">
-        <h3 className="card-title">Estado de respuestas</h3>
-        <span className="pill pill-muted">
-          {lockedConnectedCount} de {onda.eligibleGuesserCount} fijaron
-        </span>
-      </div>
-      <PlayerList items={items} />
-    </Card>
-  );
+  return <PlayerList items={items} />;
 }

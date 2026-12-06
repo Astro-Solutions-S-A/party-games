@@ -44,6 +44,7 @@ export class OndaResultEntry extends Schema {
   @type("string") name: string = "";
   @type("number") totalPoints: number = 0;
   @type("number") matchPoints: number = 0;
+  @type("number") rank: number = 0;
 }
 
 export class OndaBestGuess extends Schema {
