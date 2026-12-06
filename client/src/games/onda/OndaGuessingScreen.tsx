@@ -184,8 +184,7 @@ export function OndaGuessingScreen({
         <OndaTurnTimer
           remainingMs={clocks.turnMs}
           totalSeconds={onda.turnSecondsTotal}
-          lockedCount={lockedCount}
-          eligibleCount={onda.eligibleGuesserCount}
+          pill={`${lockedCount} de ${onda.eligibleGuesserCount} fijaron`}
         />
       )}
       {isSpectator ? (

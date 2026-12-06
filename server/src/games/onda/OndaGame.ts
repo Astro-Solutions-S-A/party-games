@@ -9,6 +9,7 @@ import {
 } from "./phases/guessPhase.js";
 import { finishMatch } from "./phases/resultsPhase.js";
 import {
+  CLUE_PHASE_SECONDS,
   advanceTurn,
   endClueGiverGrace,
   handleRedrawSpectrum,
@@ -16,6 +17,8 @@ import {
   startClueGiverGrace,
   startMatch,
 } from "./phases/turnPhase.js";
+
+export { CLUE_PHASE_SECONDS };
 
 export class OndaGame implements GameModule {
   readonly id = "la-onda";

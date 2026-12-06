@@ -13,6 +13,7 @@ import {
   OndaMatchBar,
   OndaSpectatorBanner,
   OndaSpectrumStatusCard,
+  OndaTurnTimer,
 } from "./OndaSharedCards.tsx";
 
 interface OndaClueScreenProps {
@@ -122,6 +123,13 @@ function ClueGiverCard({
   );
 }
 
+function clueTimerHelper(isClueGiver: boolean, clueGiverName: string): string {
+  if (isClueGiver) {
+    return "Si termina la cuenta regresiva, el tiempo para adivinar empezará automáticamente y ya no podrás cambiar el espectro.";
+  }
+  return `El tiempo para adivinar empezará cuando ${clueGiverName} pulse el botón o termine la cuenta regresiva.`;
+}
+
 export function OndaClueScreen({
   roomState,
   mySessionId,
@@ -144,6 +152,16 @@ export function OndaClueScreen({
         <OndaGraceBanner playerName={clueGiverName} graceMs={clocks.graceMs} />
       )}
       {isSpectator && <OndaSpectatorBanner />}
+      {clocks.turnMs !== null && (
+        <OndaTurnTimer
+          remainingMs={clocks.turnMs}
+          totalSeconds={onda.turnSecondsTotal}
+          label="Tiempo para dar la pista"
+          pill={onda.turnSecondsTotal > 0 ? `Máx. ${onda.turnSecondsTotal} s` : undefined}
+          pillTone="amber"
+          helperText={clueTimerHelper(isClueGiver, clueGiverName)}
+        />
+      )}
       {isClueGiver ? (
         <ClueGiverCard
           key={onda.turnNumber}
@@ -164,7 +182,7 @@ export function OndaClueScreen({
         >
           <div className="waiting-box">
             <span className="spinner" aria-hidden="true" />
-            <p className="muted-text">
+            <p className="muted-text text-center">
               <strong>{clueGiverName}</strong> está pensando una pista en voz
               alta…
             </p>

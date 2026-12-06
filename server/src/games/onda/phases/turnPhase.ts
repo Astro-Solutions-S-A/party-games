@@ -8,6 +8,9 @@ import { revealTurn } from "./revealPhase.js";
 
 export const CLUE_GIVER_GRACE_MS = DEFAULT_GRACE_MS;
 
+/** Maximum duration (in seconds) of the clue phase before guessing starts automatically (ADR-015). */
+export const CLUE_PHASE_SECONDS = 45;
+
 function drawTarget(random: () => number): number {
   return Math.min(100, Math.floor(random() * 101));
 }
@@ -63,14 +66,14 @@ export function beginTurn(ctx: GameRoomContext, runtime: OndaRuntime): void {
   const clueGiverId = runtime.turnRotation.getCurrent();
   onda.subPhase = "clue";
   onda.redrawUsed = false;
-  onda.turnSecondsTotal = onda.config.turnSeconds;
-  onda.serverTime = Date.now();
 
   if (clueGiverId === "") {
     onda.clueGiverSessionId = "";
     onda.spectrumLeft = "";
     onda.spectrumRight = "";
     onda.eligibleGuesserCount = 0;
+    onda.turnSecondsTotal = 0;
+    onda.serverTime = Date.now();
     runtime.target = null;
     runtime.syncPrivateStateToAllConnected(ctx);
     return;
@@ -83,6 +86,11 @@ export function beginTurn(ctx: GameRoomContext, runtime: OndaRuntime): void {
   onda.spectrumLeft = spectrum.leftLabel;
   onda.spectrumRight = spectrum.rightLabel;
   refreshEligibleGuesserCount(ctx, runtime);
+
+  runtime.turnTimer.startTurn(onda, {
+    durationSeconds: CLUE_PHASE_SECONDS,
+    onTimeout: () => onClueTimeout(ctx, runtime, clueGiverId),
+  });
 
   if (!ctx.isPlayerConnected(clueGiverId)) {
     startClueGiverGrace(ctx, runtime);
@@ -189,6 +197,11 @@ export function handleStartGuessing(
     return;
   }
 
+  beginGuessingPhase(ctx, runtime);
+}
+
+function beginGuessingPhase(ctx: GameRoomContext, runtime: OndaRuntime): void {
+  const onda = ctx.state.onda;
   const clueGiverId = onda.clueGiverSessionId;
   onda.subPhase = "guessing";
   onda.lockedGuesserIds.clear();
@@ -200,6 +213,23 @@ export function handleStartGuessing(
     onTimeout: () => onGuessingTimeout(ctx, runtime, clueGiverId),
   });
   runtime.syncPrivateStateToAllConnected(ctx);
+}
+
+function onClueTimeout(
+  ctx: GameRoomContext,
+  runtime: OndaRuntime,
+  expectedClueGiverId: string,
+): void {
+  const onda = ctx.state.onda;
+  if (onda.subPhase !== "clue" || onda.clueGiverSessionId !== expectedClueGiverId) {
+    return;
+  }
+  // ADR-012/014/015: if the clue-giver is still disconnected when clue timer expires, skip uncounted.
+  if (!ctx.isPlayerConnected(expectedClueGiverId)) {
+    advanceTurn(ctx, runtime, false);
+    return;
+  }
+  beginGuessingPhase(ctx, runtime);
 }
 
 function onGuessingTimeout(

@@ -95,7 +95,7 @@ export class OndaState extends Schema {
   @type("string") spectrumRight: string = "";
   @type("boolean") redrawUsed: boolean = false;
   @type("number") turnSecondsTotal: number = 0;
-  /** Server epoch ms when guessing timer expires (0 when not guessing). */
+  /** Server epoch ms when the active clue or guessing timer expires (0 during reveal/idle). */
   @type("number") turnDeadline: number = 0;
   /** Server epoch ms when the 8 s reveal window ends (0 otherwise). */
   @type("number") turnStartsAt: number = 0;

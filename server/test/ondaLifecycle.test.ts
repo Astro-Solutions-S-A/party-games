@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { CLUE_PHASE_SECONDS } from "../src/games/onda/OndaGame.js";
 import {
   clueGiverClient,
   guesserClients,
@@ -190,11 +191,14 @@ describe("La Onda guesser disconnects, spectators, and 8 s reveal window", () =>
     expect(state.subPhase).toBe("reveal");
     expect(state.clueGiverSessionId).toBe(firstGiver.sessionId);
 
-    // At 8 s, transitions to next clue-giver in "clue" (timer not started until start_guessing)
+    // At 8 s, transitions to next clue-giver in "clue" with the 45 s clue countdown armed (ADR-015)
     vi.advanceTimersByTime(1);
     expect(state.subPhase).toBe("clue");
     expect(state.turnStartsAt).toBe(0);
-    expect(state.turnDeadline).toBe(0);
+    expect(state.turnSecondsTotal).toBe(CLUE_PHASE_SECONDS);
+    expect(state.serverTime).toBe(Date.now());
+    expect(state.turnDeadline).toBe(Date.now() + CLUE_PHASE_SECONDS * 1_000);
+    expect(state.graceDeadline).toBe(0);
     expect(state.clueGiverSessionId).not.toBe(firstGiver.sessionId);
     expect(state.lastReveal.target).toBe(-1);
 

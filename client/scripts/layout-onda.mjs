@@ -59,7 +59,20 @@ async function runFirstTurnWithSpectator(runCtx, players, baseUrl, roomCode) {
   const clueGiver = await findClueGiver(players);
   const guessers = players.filter((p) => p !== clueGiver);
   await clueGiver.page.getByText("Objetivo secreto").waitFor();
+  await clueGiver.page
+    .getByRole("timer", { name: "Tiempo para dar la pista" })
+    .waitFor({ state: "visible" });
   await verifyScreen(runCtx, clueGiver.page, "onda-02-clue-giver", OPTS);
+
+  await guessers[0].page
+    .getByRole("timer", { name: "Tiempo para dar la pista" })
+    .waitFor({ state: "visible" });
+  await guessers[0].page
+    .getByText(
+      /El tiempo para adivinar empezará cuando .+ pulse el botón o termine la cuenta regresiva\./,
+    )
+    .waitFor({ state: "visible" });
+  await verifyScreen(runCtx, guessers[0].page, "onda-02b-guesser-clue", OPTS);
 
   const redrawBtn = clueGiver.page.getByRole("button", { name: "Cambiar espectro" });
   await redrawBtn.click();

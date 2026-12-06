@@ -67,27 +67,30 @@ export function OndaGraceBanner({
 export function OndaTurnTimer({
   remainingMs,
   totalSeconds,
-  lockedCount,
-  eligibleCount,
+  label = "Tiempo para adivinar",
+  pill,
+  pillTone = "primary",
+  helperText,
 }: {
   remainingMs: number;
   totalSeconds: number;
-  lockedCount: number;
-  eligibleCount: number;
+  label?: string;
+  pill?: string;
+  pillTone?: "primary" | "amber" | "muted";
+  helperText?: string;
 }) {
   return (
     <Card>
       <div className="card-header">
-        <span className="section-eyebrow">Tiempo para adivinar</span>
-        <span className="pill pill-primary">
-          {lockedCount} de {eligibleCount} fijaron
-        </span>
+        <span className="section-eyebrow">{label}</span>
+        {pill && <span className={`pill pill-${pillTone}`}>{pill}</span>}
       </div>
       <TurnTimerBar
         remainingMs={remainingMs}
         totalSeconds={totalSeconds}
-        ariaLabel="Tiempo para adivinar"
+        ariaLabel={label}
       />
+      {helperText && <p className="field-helper">{helperText}</p>}
     </Card>
   );
 }
