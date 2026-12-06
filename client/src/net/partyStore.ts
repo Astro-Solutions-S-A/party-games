@@ -1,4 +1,5 @@
 import { Client, CloseCode, type Room } from "@colyseus/sdk";
+import { resolveServerEndpoint } from "./endpoint.ts";
 import { translateConnectionError } from "./errors.ts";
 import {
   bindRoomHandlers,
@@ -20,14 +21,11 @@ import type {
 const ROOM_NAME = "party";
 
 export function getServerEndpoint(): string {
-  const configured = import.meta.env.VITE_SERVER_URL;
-  if (typeof configured === "string" && configured.trim().length > 0) {
-    return configured.trim();
-  }
-  if (import.meta.env.DEV) {
-    return `${window.location.protocol}//${window.location.hostname}:2567`;
-  }
-  return window.location.origin;
+  return resolveServerEndpoint({
+    configured: import.meta.env.VITE_SERVER_URL,
+    isDev: import.meta.env.DEV,
+    location: window.location,
+  });
 }
 
 export interface PartyStoreSnapshot {

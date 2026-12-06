@@ -62,6 +62,29 @@ En producción, el servidor sirve tanto WebSockets/matchmaking de Colyseus como 
 
 Abre `http://localhost:2567` en el navegador (o en los celulares dentro de la misma red).
 
+## Despliegue en Dokploy
+
+La app se empaqueta con un `Dockerfile` multi-etapa (build del cliente, build del servidor y runtime `node:26-slim` solo con dependencias de producción, usuario no root) y un `docker-compose.yml` con un único servicio `app` que sirve WebSockets y el cliente estático en el puerto interno `2567`.
+
+1. En Dokploy crea un proyecto de tipo **Compose** desde el repositorio Git.
+2. Ruta del compose: `./docker-compose.yml`.
+3. En la pestaña **Domains** añade el dominio con servicio `app` y puerto del contenedor `2567` (o el valor de `PORT`). Activa **HTTPS** (Let's Encrypt). Dokploy añade las etiquetas de Traefik y la red `dokploy-network`; por eso el compose no define `ports`, `container_name`, `labels` ni `networks`.
+4. El cliente se conecta al mismo origen de la página (`wss` en https, `ws` en http), sin host ni puerto fijos.
+5. Healthcheck: `/api/health`. Variables opcionales: `PORT` (por defecto `2567`).
+
+Notas importantes:
+
+- **Cloudflare**: si el dominio pasa por Cloudflare (proxy o Tunnel), debe permitir WebSockets.
+- **Una sola réplica**: las salas viven en memoria del servidor, así que no se puede escalar horizontalmente (no cambies el número de réplicas).
+- **Aviso**: redesplegar o reiniciar durante una partida termina las salas activas. El servidor se apaga limpiamente con SIGTERM (Colyseus `gracefullyShutdown`).
+
+Prueba local del empaquetado:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
+# http://localhost:8080 (cambia el puerto local con LOCAL_PORT)
+```
+
 ## Pruebas y verificación
 
 Desde la raíz del repositorio:

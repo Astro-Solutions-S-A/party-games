@@ -1,0 +1,16 @@
+**/node_modules
+**/dist
+layout-artifacts
+.git
+.gitignore
+.project
+.env
+*.log
+**/*.test.ts
+server/test
+docker-compose*.yml
+Dockerfile
+.dockerignore
+README.md
+AGENTS.md
+CLAUDE.md

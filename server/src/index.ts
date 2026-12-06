@@ -19,6 +19,7 @@ const __dirname = path.dirname(__filename);
 const clientDistDir = path.resolve(__dirname, "../../client/dist");
 
 const port = Number(process.env.PORT ?? 2567);
+const host = process.env.HOST ?? "0.0.0.0";
 
 export function createPartyServer(): Server {
   const gameServer = new Server({
@@ -54,7 +55,9 @@ const isDirectRun =
 
 if (isDirectRun) {
   const gameServer = createPartyServer();
-  gameServer.listen(port).then(() => {
-    console.log(`party-games server listening on :${port}`);
+  // Colyseus registers SIGINT/SIGTERM handlers itself (gracefullyShutdown),
+  // so redeploys stop cleanly without extra handling here.
+  gameServer.listen(port, host).then(() => {
+    console.log(`party-games server listening on ${host}:${port}`);
   });
 }
