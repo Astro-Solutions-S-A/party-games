@@ -6,11 +6,13 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "test": "node --test src/utils/pluralize.test.ts src/net/endpoint.test.ts",
+    "test": "node --test src/utils/pluralize.test.ts src/net/endpoint.test.ts src/net/snapshot.test.ts src/net/buildVersion.test.ts",
     "lint": "oxlint",
     "check:layout": "node scripts/layout-check.mjs",
     "check:layout:docker": "node scripts/layout-docker.mjs",
     "check:layout:install": "playwright install chromium webkit",
+    "check:e2e": "node scripts/e2e-start-game.mjs && node scripts/e2e-stale-build.mjs",
+    "check:e2e:docker": "node scripts/layout-docker.mjs scripts/e2e-start-game.mjs && node scripts/layout-docker.mjs scripts/e2e-stale-build.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

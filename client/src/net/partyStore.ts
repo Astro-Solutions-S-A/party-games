@@ -1,11 +1,15 @@
 import { Client, CloseCode, type Room } from "@colyseus/sdk";
+import {
+  fetchServerBuildId,
+  reloadIfBuildMismatch,
+} from "./buildVersion.ts";
 import { resolveServerEndpoint } from "./endpoint.ts";
 import { translateConnectionError } from "./errors.ts";
 import {
   bindRoomHandlers,
   configureRoomReconnection,
 } from "./roomBindings.ts";
-import { extractRoomSnapshot } from "./snapshot.ts";
+import { extractSyncedSnapshot } from "./snapshot.ts";
 import {
   clearSavedSession,
   loadSavedSession,
@@ -25,6 +29,16 @@ export function getServerEndpoint(): string {
     configured: import.meta.env.VITE_SERVER_URL,
     isDev: import.meta.env.DEV,
     location: window.location,
+  });
+}
+
+function reloadIfStaleBuild(): Promise<boolean> {
+  return reloadIfBuildMismatch({
+    clientBuildId: __BUILD_ID__,
+    isDev: import.meta.env.DEV,
+    fetchServerBuildId: () => fetchServerBuildId(getServerEndpoint()),
+    storage: window.sessionStorage,
+    reload: () => window.location.reload(),
   });
 }
 
@@ -134,6 +148,8 @@ export class PartySessionStore {
     });
 
     try {
+      // A stale bundle reloads here; the saved token then rejoins the same seat.
+      if (await reloadIfStaleBuild()) return;
       const room = await this.client.reconnect(saved.reconnectionToken);
       this.currentPlayerName = saved.playerName;
       this.attachRoom(room, saved.playerName);
@@ -215,9 +231,12 @@ export class PartySessionStore {
     configureRoomReconnection(room);
     this.persistToken(room, room.roomId);
 
+    // Only seed from room.state if it is already fully decoded; otherwise the
+    // first onStateChange publishes it (see bindRoomHandlers).
+    const seeded = room.state ? extractSyncedSnapshot(room.state) : null;
     this.update({
-      connectionStatus: "connected",
-      roomState: room.state ? extractRoomSnapshot(room.state) : null,
+      connectionStatus: seeded ? "connected" : "connecting",
+      roomState: seeded,
       sessionId: room.sessionId,
       errorMessage: null,
     });
@@ -229,6 +248,9 @@ export class PartySessionStore {
         this.update({
           roomState: nextSnapshot,
           sessionId: activeRoom.sessionId,
+          ...(this.snapshot.connectionStatus === "connecting"
+            ? { connectionStatus: "connected" as const }
+            : {}),
         });
       },
       onPrivateState: (privateState) => this.update({ privateState }),
@@ -254,6 +276,7 @@ export class PartySessionStore {
     });
 
     try {
+      if (await reloadIfStaleBuild()) return;
       clearSavedSession();
       this.lastPersistedToken = "";
       const room = await openRoom();

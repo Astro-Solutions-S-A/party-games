@@ -7,6 +7,7 @@ import { MessageBanners } from "./components/MessageBanners.tsx";
 import { ImpostorGameView } from "./games/impostor/ImpostorGameView.tsx";
 import { NumeroGameView } from "./games/numero/NumeroGameView.tsx";
 import { OndaGameView } from "./games/onda/OndaGameView.tsx";
+import { resolveGameRoute } from "./net/gameRoute.ts";
 import { entryFeedbackFor } from "./net/inlineFeedback.ts";
 import type { PartyRoomSnapshot } from "./net/types.ts";
 import { usePartyRoom, type UsePartyRoomResult } from "./net/partyClient.ts";
@@ -53,7 +54,11 @@ function ActiveRoomBody({ party }: { party: UsePartyRoomResult }) {
   const { roomState, sessionId, privateState } = party;
   if (!roomState) return null;
 
-  if (roomState.phase === "lobby") {
+  const route = resolveGameRoute(roomState);
+
+  if (route === "syncing") return <BootstrappingCard />;
+
+  if (route === "lobby") {
     return (
       <LobbyScreen
         roomState={roomState}
@@ -66,7 +71,7 @@ function ActiveRoomBody({ party }: { party: UsePartyRoomResult }) {
 
   const entryFeedback = entryFeedbackFor(party.errorMessage, party.errorCode);
 
-  if (roomState.selectedGameId === "impostor") {
+  if (route === "impostor") {
     const activePrivateState =
       privateState?.gameId === "impostor" &&
       privateState.roundNumber === roomState.roundNumber
@@ -86,7 +91,7 @@ function ActiveRoomBody({ party }: { party: UsePartyRoomResult }) {
     );
   }
 
-  if (roomState.selectedGameId === "el-numero") {
+  if (route === "el-numero") {
     return (
       <NumeroGameView
         roomState={roomState}
@@ -101,7 +106,7 @@ function ActiveRoomBody({ party }: { party: UsePartyRoomResult }) {
     );
   }
 
-  if (roomState.selectedGameId === "la-onda") {
+  if (route === "la-onda") {
     return (
       <OndaGameView
         roomState={roomState}

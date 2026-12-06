@@ -206,7 +206,10 @@ export interface PartyRoomSnapshot {
   roomCode: string;
   phase: RoomPhase;
   hostSessionId: string;
+  /** Empty until the server's value has been decoded; never defaulted client-side. */
   selectedGameId: string;
+  /** True once roomCode, phase and selectedGameId have all been decoded. */
+  synced: boolean;
   roundNumber: number;
   players: PlayerSnapshot[];
   playersById: Record<string, PlayerSnapshot>;

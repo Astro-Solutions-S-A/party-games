@@ -17,6 +17,8 @@ if (!fs.existsSync(path.join(REPO_ROOT, "server/dist/index.js"))) {
   process.exit(1);
 }
 
+// Optional first argument selects another script, e.g. scripts/e2e-start-game.mjs.
+const script = process.argv[2] ?? "scripts/layout-check.mjs";
 const uid = process.getuid?.() ?? 1000;
 const gid = process.getgid?.() ?? 1000;
 const passthrough = ["LAYOUT_CHECK_ENGINES"].filter((k) => process.env[k]).flatMap((k) => ["-e", `${k}=${process.env[k]}`]);
@@ -28,7 +30,7 @@ const args = [
   "-v", `${REPO_ROOT}:/work`,
   "-w", "/work/client",
   image,
-  "node", "scripts/layout-check.mjs",
+  "node", script,
 ];
 console.log(`docker ${args.join(" ")}`);
 const result = spawnSync("docker", args, { stdio: "inherit" });

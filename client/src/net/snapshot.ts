@@ -25,6 +25,12 @@ import {
   readStringArray,
 } from "./readers.ts";
 
+const PHASES = ["lobby", "config", "round", "vote", "results"];
+
+function isKnownPhase(raw: unknown): boolean {
+  return typeof raw === "string" && PHASES.includes(raw);
+}
+
 function parsePhase(raw: unknown): RoomPhase {
   switch (raw) {
     case "lobby":
@@ -209,11 +215,16 @@ export function extractRoomSnapshot(rawState: unknown): PartyRoomSnapshot {
     }
   }
 
+  const roomCode = readString(state.roomCode);
+  const selectedGameId = readString(state.selectedGameId);
+
   return {
-    roomCode: readString(state.roomCode),
+    roomCode,
     phase: parsePhase(state.phase),
     hostSessionId: readString(state.hostSessionId),
-    selectedGameId: readString(state.selectedGameId, "impostor"),
+    selectedGameId,
+    synced:
+      roomCode !== "" && selectedGameId !== "" && isKnownPhase(state.phase),
     roundNumber: readNumber(state.roundNumber, 0),
     players,
     playersById,
@@ -224,4 +235,13 @@ export function extractRoomSnapshot(rawState: unknown): PartyRoomSnapshot {
     numero: extractNumero(state.numero as Record<string, unknown> | undefined),
     onda: extractOnda(state.onda as Record<string, unknown> | undefined),
   };
+}
+
+/**
+ * Returns a snapshot only when the room state has been fully decoded, so a
+ * half-decoded state never reaches the UI (and never routes to a fallback).
+ */
+export function extractSyncedSnapshot(rawState: unknown): PartyRoomSnapshot | null {
+  const snapshot = extractRoomSnapshot(rawState);
+  return snapshot.synced ? snapshot : null;
 }

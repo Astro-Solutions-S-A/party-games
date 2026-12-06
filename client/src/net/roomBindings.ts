@@ -1,7 +1,7 @@
 import type { Room } from "@colyseus/sdk";
 import { parseNumeroPrivateState } from "./numeroPrivate.ts";
 import { parseOndaPrivateState } from "./ondaPrivate.ts";
-import { extractRoomSnapshot } from "./snapshot.ts";
+import { extractSyncedSnapshot } from "./snapshot.ts";
 import type {
   GamePrivateState,
   ImpostorPrivateState,
@@ -62,7 +62,8 @@ export function bindRoomHandlers(
 ): void {
   room.onStateChange((state: unknown) => {
     if (!callbacks.isCurrentRoom(room)) return;
-    callbacks.onState(room, extractRoomSnapshot(state));
+    const snapshot = extractSyncedSnapshot(state);
+    if (snapshot) callbacks.onState(room, snapshot);
   });
 
   room.onMessage("private_state", (payload: unknown) => {

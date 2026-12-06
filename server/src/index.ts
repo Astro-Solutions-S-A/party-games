@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Server, matchMaker } from "@colyseus/core";
@@ -21,12 +22,29 @@ const clientDistDir = path.resolve(__dirname, "../../client/dist");
 const port = Number(process.env.PORT ?? 2567);
 const host = process.env.HOST ?? "0.0.0.0";
 
+// Id of the client bundle this server serves (written by the client build).
+// Read per request so a redeployed dist is picked up; null when dist is absent.
+function readClientBuildId(): string | null {
+  try {
+    const raw = fs.readFileSync(path.join(clientDistDir, "build-id.json"), "utf8");
+    const id = (JSON.parse(raw) as { buildId?: unknown }).buildId;
+    return typeof id === "string" && id !== "" ? id : null;
+  } catch {
+    return null;
+  }
+}
+
 export function createPartyServer(): Server {
   const gameServer = new Server({
     transport: new WebSocketTransport(),
     express: (app) => {
       app.get("/api/health", (_req: IncomingMessage, res: JsonResponse) => {
         res.json({ ok: true });
+      });
+
+      app.get("/api/build", (_req: IncomingMessage, res: JsonResponse) => {
+        res.setHeader("Cache-Control", "no-store");
+        res.json({ buildId: readClientBuildId() });
       });
 
       app.get("/api/meta", (_req: IncomingMessage, res: JsonResponse) => {
