@@ -1,0 +1,25 @@
+/* Confirmation dialog (ADR-009: horizontal inset comes from --page-gutter) */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: var(--page-gutter);
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.dialog-card {
+  width: 100%;
+  max-width: 24rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.dialog-actions {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}

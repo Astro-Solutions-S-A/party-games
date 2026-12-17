@@ -6,6 +6,7 @@ import {
   SpectrumScaleTicks,
   SpectrumZonesOverlay,
 } from "./SpectrumSlider.tsx";
+import { ONDA_GOOD_GUESS_POINTS, ONDA_ZONE_LEGEND } from "../games/onda/ondaScale.ts";
 
 const MARKER_PALETTE = [
   "#38bdf8",
@@ -44,7 +45,7 @@ function RevealGuessRow({
   target: number;
   isMe: boolean;
 }) {
-  const ptsTone = entry.points >= 3 ? "badge-success" : entry.points > 0 ? "badge-primary" : "badge-muted";
+  const ptsTone = entry.points >= ONDA_GOOD_GUESS_POINTS ? "badge-success" : entry.points > 0 ? "badge-primary" : "badge-muted";
   const pointsLabel = entry.points > 0
     ? `+${formatCount(entry.points, "punto", "puntos")}`
     : formatCount(0, "punto", "puntos");
@@ -111,7 +112,7 @@ export function SpectrumRevealScale({
       <div className="onda-reveal-target-bar">
         <span className="badge badge-success">Objetivo: {safeTarget}</span>
         <span className="onda-zone-legend">
-          ±3: 4 pts · ±8: 3 · ±15: 2 · ±25: 1
+          {ONDA_ZONE_LEGEND}
         </span>
       </div>
 

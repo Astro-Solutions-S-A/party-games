@@ -114,6 +114,7 @@ function ActiveRoomBody({ party }: { party: UsePartyRoomResult }) {
         mySessionId={sessionId}
         onSelectGame={party.selectGame}
         onStartGame={party.startGame}
+        onResetScores={party.resetScores}
       />
     );
   }

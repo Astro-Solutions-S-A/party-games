@@ -16,6 +16,7 @@ const partyActions = {
   selectGame: (gameId: string) => partyStore.selectGame(gameId),
   startGame: () => partyStore.startGame(),
   returnToLobby: () => partyStore.returnToLobby(),
+  resetScores: () => partyStore.resetScores(),
   newRound: () => partyStore.newRound(),
   openConfig: () => partyStore.openConfig(),
   sendGameAction: (action: string, payload?: Record<string, unknown>) =>
@@ -31,6 +32,7 @@ export interface UsePartyRoomResult extends PartyStoreSnapshot {
   selectGame: (gameId: string) => void;
   startGame: () => void;
   returnToLobby: () => void;
+  resetScores: () => void;
   newRound: () => void;
   openConfig: () => void;
   sendGameAction: (action: string, payload?: Record<string, unknown>) => void;

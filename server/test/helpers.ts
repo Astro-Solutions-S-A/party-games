@@ -103,6 +103,16 @@ export class TestPartyRoomHarness {
       return deferred;
     };
 
+    // Record room-wide broadcasts on every fake client (real broadcast needs transports).
+    (room as unknown as { broadcast: (type: string, payload?: unknown) => void }).broadcast = (
+      type: string,
+      payload?: unknown,
+    ) => {
+      for (const client of harness.clientsById.values()) {
+        client.send(type, payload);
+      }
+    };
+
     await room.onCreate({
       codeRegistry: options.codeRegistry ?? new RoomCodeRegistry(),
       ...options,

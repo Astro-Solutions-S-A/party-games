@@ -36,21 +36,21 @@ describe("La Onda deck & scoring helpers", () => {
   });
 
   it("scores proximity tiers at exact boundaries and rounds clue-giver average", () => {
-    expect(scoreOndaDistance(0)).toBe(4);
-    expect(scoreOndaDistance(3)).toBe(4);
-    expect(scoreOndaDistance(4)).toBe(3);
-    expect(scoreOndaDistance(8)).toBe(3);
-    expect(scoreOndaDistance(9)).toBe(2);
-    expect(scoreOndaDistance(15)).toBe(2);
-    expect(scoreOndaDistance(16)).toBe(1);
-    expect(scoreOndaDistance(25)).toBe(1);
+    expect(scoreOndaDistance(0)).toBe(20);
+    expect(scoreOndaDistance(3)).toBe(20);
+    expect(scoreOndaDistance(4)).toBe(15);
+    expect(scoreOndaDistance(8)).toBe(15);
+    expect(scoreOndaDistance(9)).toBe(10);
+    expect(scoreOndaDistance(15)).toBe(10);
+    expect(scoreOndaDistance(16)).toBe(5);
+    expect(scoreOndaDistance(25)).toBe(5);
     expect(scoreOndaDistance(26)).toBe(0);
     expect(scoreOndaDistance(100)).toBe(0);
 
     expect(computeClueGiverPoints([])).toBe(0);
-    expect(computeClueGiverPoints([4, 3])).toBe(4);
-    expect(computeClueGiverPoints([3, 0])).toBe(2);
-    expect(computeClueGiverPoints([1, 0, 0])).toBe(0);
+    expect(computeClueGiverPoints([20, 15])).toBe(18);
+    expect(computeClueGiverPoints([15, 0])).toBe(8);
+    expect(computeClueGiverPoints([5, 0, 0])).toBe(2);
   });
 });
 
@@ -176,17 +176,17 @@ describe("La Onda secrecy, locking, and reveal", () => {
     const target = privateOf(f.harness, giver).target as number;
 
     f.harness.action(giver, "start_guessing");
-    // Guesser 0 locks at distance 6 (3 pts), guesser 1 & 2 leave unlocked (0 pts each)
+    // Guesser 0 locks at distance 6 (15 pts), guesser 1 & 2 leave unlocked (0 pts each)
     const guessNear = target >= 6 ? target - 6 : target + 6;
     f.harness.action(guessers[0], "lock_guess", { value: guessNear });
 
     vi.advanceTimersByTime(45_000);
     expect(state.subPhase).toBe("reveal");
     expect(state.lastReveal.target).toBe(target);
-    // Average of [3, 0, 0] = 1
-    expect(state.lastReveal.clueGiverPoints).toBe(1);
-    expect(f.harness.room.state.players.get(giver.sessionId)?.score).toBe(1);
-    expect(f.harness.room.state.players.get(guessers[0].sessionId)?.score).toBe(3);
+    // Average of [15, 0, 0] = 5
+    expect(state.lastReveal.clueGiverPoints).toBe(5);
+    expect(f.harness.room.state.players.get(giver.sessionId)?.score).toBe(5);
+    expect(f.harness.room.state.players.get(guessers[0].sessionId)?.score).toBe(15);
 
     const unlockedEntries = Array.from(state.lastReveal.guesses).filter((g) => !g.locked);
     expect(unlockedEntries.length).toBe(2);
@@ -243,7 +243,7 @@ describe("La Onda secrecy, locking, and reveal", () => {
     expect(state.result.bestGuess.hasBest).toBe(true);
     expect(state.result.bestGuess.playerSessionId).toBe(bestPlayerId);
     expect(state.result.bestGuess.distance).toBe(1);
-    expect(state.result.bestGuess.points).toBe(4);
+    expect(state.result.bestGuess.points).toBe(20);
     expect(vi.getTimerCount()).toBe(0);
     f.harness.dispose();
   });
@@ -255,13 +255,13 @@ describe("La Onda secrecy, locking, and reveal", () => {
     const [g1, g2] = guesserClients(f);
     const target = privateOf(f.harness, giver).target as number;
 
-    // g1 at distance 2 (4 pts), g2 at distance 5 (3 pts) -> clue-giver gets Math.round(7/2) = 4
+    // g1 at distance 2 (20 pts), g2 at distance 5 (15 pts) -> clue-giver gets Math.round(35/2) = 18
     f.harness.action(giver, "start_guessing");
     f.harness.action(g1, "lock_guess", { value: target >= 2 ? target - 2 : target + 2 });
     f.harness.action(g2, "lock_guess", { value: target >= 5 ? target - 5 : target + 5 });
     expect(state.subPhase).toBe("reveal");
-    expect(state.lastReveal.clueGiverPoints).toBe(4);
-    expect(f.harness.room.state.players.get(giver.sessionId)?.score).toBe(4);
+    expect(state.lastReveal.clueGiverPoints).toBe(18);
+    expect(f.harness.room.state.players.get(giver.sessionId)?.score).toBe(18);
     f.harness.dispose();
 
     // Fresh match where all turns time out with 0 locked guesses -> hasBest === false

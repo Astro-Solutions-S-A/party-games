@@ -4,6 +4,7 @@ import { HostActionFooter } from "../../components/HostActionFooter.tsx";
 import { NumberStepper } from "../../components/NumberStepper.tsx";
 import type { OndaConfigSnapshot, PartyRoomSnapshot } from "../../net/types.ts";
 import { formatCount } from "../../utils/pluralize.ts";
+import { ONDA_SCORE_TIERS } from "./ondaScale.ts";
 import { minPlayersOf } from "./ondaText.ts";
 import { OndaMatchBar } from "./OndaSharedCards.tsx";
 
@@ -79,27 +80,19 @@ function OndaSettingsCard({
   );
 }
 
+const SCORE_CHIP_CLASSES = ["is-bullseye", "is-close", "is-mid", "is-outer"] as const;
+
 function OndaScoringGuideCard() {
   return (
     <Card variant="subtle">
       <h3 className="card-title">Puntuación por cercanía</h3>
       <div className="onda-score-grid">
-        <div className="onda-score-chip is-bullseye">
-          <strong>±3</strong>
-          <span>{formatCount(4, "punto", "puntos")}</span>
-        </div>
-        <div className="onda-score-chip is-close">
-          <strong>±8</strong>
-          <span>{formatCount(3, "punto", "puntos")}</span>
-        </div>
-        <div className="onda-score-chip is-mid">
-          <strong>±15</strong>
-          <span>{formatCount(2, "punto", "puntos")}</span>
-        </div>
-        <div className="onda-score-chip is-outer">
-          <strong>±25</strong>
-          <span>{formatCount(1, "punto", "puntos")}</span>
-        </div>
+        {ONDA_SCORE_TIERS.map((tier, index) => (
+          <div key={tier.maxDistance} className={`onda-score-chip ${SCORE_CHIP_CLASSES[index]}`}>
+            <strong>±{tier.maxDistance}</strong>
+            <span>{formatCount(tier.points, "punto", "puntos")}</span>
+          </div>
+        ))}
       </div>
       <p className="field-helper">
         Quien da la pista gana el promedio redondeado de los puntos que obtenga

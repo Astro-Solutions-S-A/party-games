@@ -102,6 +102,9 @@ async function runFirstTurnWithSpectator(runCtx, players, baseUrl, roomCode) {
   await waitForAll([...players, diana], (page) =>
     page.getByText("¡Objetivo revelado!").waitFor(),
   );
+  await guessers[0].page
+    .getByText("±3: 20 pts · ±8: 15 · ±15: 10 · ±25: 5")
+    .waitFor({ state: "visible", timeout: 3000 });
   await verifyScreen(runCtx, guessers[0].page, "onda-06-reveal", OPTS);
   return diana;
 }

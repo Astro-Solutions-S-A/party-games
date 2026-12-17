@@ -149,7 +149,7 @@ describe("La Onda match results standings", () => {
     const f = await setupOndaMatch(3, { rounds: 1 });
     const { harness, clients } = f;
 
-    // Match 1: Only p1 scores (+4 on turns where p1 is guesser -> total 8), clue-givers get 2 each.
+    // Match 1: Only p1 scores (+20 on turns where p1 is guesser -> total 40), clue-givers get 10 each.
     for (let turn = 0; turn < 3; turn++) {
       playTurn(f, (guesser, target) => {
         if (guesser.sessionId === "p1") {
@@ -161,14 +161,14 @@ describe("La Onda match results standings", () => {
 
     const m1 = Array.from(ondaState(f).result.entries);
     expect(m1.map((e) => [e.sessionId, e.matchPoints, e.totalPoints, e.rank])).toEqual([
-      ["p1", 8, 8, 1],
-      ["p2", 2, 2, 2],
-      ["p3", 2, 2, 2],
+      ["p1", 40, 40, 1],
+      ["p2", 10, 10, 2],
+      ["p3", 10, 10, 2],
     ]);
 
-    // Match 2: p2 and p3 guess at distance 10 (+2 each) -> matchPoints=5 (totalPoints=7),
-    // while p1 gets clue-giver average +2 (totalPoints=10).
-    // Even though p1 has the highest room totalPoints (10), p1 ranks 3rd by matchPoints!
+    // Match 2: p2 and p3 guess at distance 10 (+10 each) -> matchPoints=25 (totalPoints=35),
+    // while p1 gets clue-giver average +10 (totalPoints=50).
+    // Even though p1 has the highest room totalPoints (50), p1 ranks 3rd by matchPoints!
     harness.send(clients[0], "new_round");
     for (let turn = 0; turn < 3; turn++) {
       playTurn(f, (guesser, target) => {
@@ -181,9 +181,9 @@ describe("La Onda match results standings", () => {
 
     const m2 = Array.from(ondaState(f).result.entries);
     expect(m2.map((e) => [e.sessionId, e.matchPoints, e.totalPoints, e.rank])).toEqual([
-      ["p2", 5, 7, 1],
-      ["p3", 5, 7, 1],
-      ["p1", 2, 10, 3],
+      ["p2", 25, 35, 1],
+      ["p3", 25, 35, 1],
+      ["p1", 10, 50, 3],
     ]);
   });
 });

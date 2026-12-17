@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { joinPlayer } from "./layout-common.mjs";
 import { runNumeroFlow } from "./layout-numero.mjs";
+import { runResetScoresStep } from "./layout-reset.mjs";
 import { runOndaFlow } from "./layout-onda.mjs";
 import { runUx8pFlow } from "./layout-ux-8p.mjs";
 import {
@@ -125,6 +126,7 @@ async function runVotingAndResults(runCtx, players) {
   await ana.page.getByText("Resultados · Partida 1").waitFor();
   await ana.page.getByRole("button", { name: "Nueva partida" }).waitFor();
   await verifyScreen(runCtx, ana.page, "09-results", { expectHeader: true });
+  await runResetScoresStep(runCtx, players);
 }
 
 async function runEngineSuite(engineConfig, baseUrl) {

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button } from "../components/Button.tsx";
+import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
 import { Card } from "../components/Card.tsx";
 import { HostActionFooter } from "../components/HostActionFooter.tsx";
 import {
@@ -15,6 +16,7 @@ interface LobbyScreenProps {
   mySessionId: string;
   onSelectGame: (gameId: string) => void;
   onStartGame: () => void;
+  onResetScores: () => void;
 }
 
 function RoomCodeCard({ roomCode }: { roomCode: string }) {
@@ -102,6 +104,35 @@ function GameCatalogCard({
   );
 }
 
+function ResetScoresControl({
+  disabled,
+  onConfirm,
+}: {
+  disabled: boolean;
+  onConfirm: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button variant="secondary" size="sm" disabled={disabled} onClick={() => setOpen(true)}>
+        Reiniciar puntajes
+      </Button>
+      {open && (
+        <ConfirmDialog
+          title="¿Reiniciar puntajes?"
+          body="Todos los jugadores de la sala volverán a 0 puntos. No se puede deshacer."
+          confirmLabel="Reiniciar"
+          onCancel={() => setOpen(false)}
+          onConfirm={() => {
+            setOpen(false);
+            onConfirm();
+          }}
+        />
+      )}
+    </>
+  );
+}
+
 function LobbyFooter({
   isHost,
   canStart,
@@ -139,6 +170,7 @@ export function LobbyScreen({
   mySessionId,
   onSelectGame,
   onStartGame,
+  onResetScores,
 }: LobbyScreenProps) {
   const isHost = roomState.hostSessionId === mySessionId;
   const connectedCount = roomState.players.filter((p) => p.connected).length;
@@ -187,6 +219,9 @@ export function LobbyScreen({
           </span>
         </div>
         <PlayerList items={playerItems} />
+        {isHost && (
+          <ResetScoresControl disabled={roomState.players.every((p) => p.score === 0)} onConfirm={onResetScores} />
+        )}
       </Card>
 
       <GameCatalogCard

@@ -256,6 +256,7 @@ export class PartySessionStore {
       onPrivateState: (privateState) => this.update({ privateState }),
       onServerError: (errorMessage, errorCode) =>
         this.update({ errorMessage, errorCode }),
+      onNotice: (infoMessage) => this.update({ infoMessage }),
       onDrop: () => this.update({ connectionStatus: "reconnecting" }),
       onReconnect: (activeRoom) => this.handleRoomReconnect(activeRoom),
       onLeave: (_activeRoom, code) => this.handleRoomLeave(code),
@@ -352,6 +353,10 @@ export class PartySessionStore {
 
   newRound(): void {
     this.send("new_round");
+  }
+
+  resetScores(): void {
+    this.send("reset_scores");
   }
 
   openConfig(): void {

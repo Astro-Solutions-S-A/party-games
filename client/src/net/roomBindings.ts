@@ -14,6 +14,7 @@ export interface RoomBindingCallbacks {
   onState: (room: Room<any, any>, snapshot: PartyRoomSnapshot) => void;
   onPrivateState: (privateState: GamePrivateState) => void;
   onServerError: (message: string, code: string | null) => void;
+  onNotice: (message: string) => void;
   onDrop: () => void;
   onReconnect: (room: Room<any, any>) => void;
   onLeave: (room: Room<any, any>, code: number) => void;
@@ -87,6 +88,13 @@ export function bindRoomHandlers(
       message,
       typeof payload?.code === "string" ? payload.code : null,
     );
+  });
+
+  room.onMessage("notice", (payload: { message?: unknown }) => {
+    if (!callbacks.isCurrentRoom(room)) return;
+    if (typeof payload?.message === "string" && payload.message.trim().length > 0) {
+      callbacks.onNotice(payload.message);
+    }
   });
 
   room.onDrop(() => {

@@ -1,13 +1,20 @@
 /**
- * ADR-014 tiered proximity scoring on a 0..100 scale:
- * distance <= 3 -> 4 pts, <= 8 -> 3, <= 15 -> 2, <= 25 -> 1, else 0.
+ * ADR-014 distance thresholds with ADR-020 point values (x5 scale).
+ * Single source of truth; the client mirrors it in client/src/games/onda/ondaScale.ts
+ * (a server test keeps both in sync).
  */
+export const ONDA_SCORE_TIERS: readonly { maxDistance: number; points: number }[] = [
+  { maxDistance: 3, points: 20 },
+  { maxDistance: 8, points: 15 },
+  { maxDistance: 15, points: 10 },
+  { maxDistance: 25, points: 5 },
+];
+
 export function scoreOndaDistance(distance: number): number {
   const abs = Math.abs(distance);
-  if (abs <= 3) return 4;
-  if (abs <= 8) return 3;
-  if (abs <= 15) return 2;
-  if (abs <= 25) return 1;
+  for (const tier of ONDA_SCORE_TIERS) {
+    if (abs <= tier.maxDistance) return tier.points;
+  }
   return 0;
 }
 

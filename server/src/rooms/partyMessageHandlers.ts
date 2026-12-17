@@ -11,6 +11,7 @@ export interface PartyRoomMessageDeps {
   isHost(sessionId: string): boolean;
   getConnectedPlayers(): PlayerState[];
   sendError(sessionId: string, code: string, message: string): void;
+  broadcastNotice(code: string, message: string): void;
 }
 
 export interface MessageRegistrar {
@@ -108,6 +109,28 @@ export function handleStartGame(deps: PartyRoomMessageDeps, client: Client): voi
   activeGame.enterConfig(deps.gameContext);
 }
 
+export const SCORES_RESET_NOTICE = "El anfitrión reinició los puntajes";
+
+export function handleResetScores(deps: PartyRoomMessageDeps, client: Client): void {
+  if (!requireHost(deps, client, "Solo el anfitrión puede reiniciar los puntajes.")) {
+    return;
+  }
+  if (
+    !requirePhase(
+      deps,
+      client,
+      "lobby",
+      "Solo puedes reiniciar los puntajes en la sala de espera.",
+    )
+  ) {
+    return;
+  }
+  for (const player of deps.state.players.values()) {
+    player.score = 0;
+  }
+  deps.broadcastNotice("SCORES_RESET", SCORES_RESET_NOTICE);
+}
+
 export function handleReturnToLobby(deps: PartyRoomMessageDeps, client: Client): void {
   if (
     !requireHost(deps, client, "Solo el anfitrión puede volver a la sala de espera.")
@@ -187,6 +210,7 @@ export function registerPartyMessageHandlers(
     handleSelectGame(deps, client, msg),
   );
   registrar.onMessage("start_game", (client) => handleStartGame(deps, client));
+  registrar.onMessage("reset_scores", (client) => handleResetScores(deps, client));
   registrar.onMessage("return_to_lobby", (client) => handleReturnToLobby(deps, client));
   registrar.onMessage("new_round", (client) => handleNewRound(deps, client));
   registrar.onMessage("open_config", (client) => handleOpenConfig(deps, client));

@@ -108,6 +108,7 @@ Las pruebas unitarias del servidor (`vitest`) cubren:
 - Manejo de empates en votación (segunda votación solo entre empatados; segundo empate no expulsa a nadie).
 - Regla de mayoría de jugadores conectados para abrir votación.
 - Reconexión conservando asiento y puntaje dentro del periodo de gracia y liberación al expirar.
+- **Puntajes de la sala** (`server/test/roomScores.test.ts`): `reset_scores` (solo anfitrión, solo en la sala de espera, incluye asientos en gracia y emite el aviso) y persistencia de los puntajes al cambiar de juego (Impostor → El número → La Onda) dentro de la misma sala.
 - **El número** (`server/test/numero*.test.ts`): derangement de asignaciones, validación de configuración y rango, fase de asignación y pozo de preguntas, rotación de turnos y quórum de «Siguiente», puntaje de aciertos/fallos, fin de partida y garantía de que nadie recibe su propio número.
 - **La Onda** (`server/test/onda*.test.ts`): catálogo de espectros, privacidad del objetivo y posiciones bloqueadas antes de la revelación, cambio de espectro único, puntuación por cercanía y promedio del dador de pista, revelación de 8 s, gracia de 15 s, espectadores y mejor acierto de la partida.
 
@@ -128,11 +129,11 @@ Después de compilar cliente y servidor (`cd client && npm run build && cd ../se
 # Recorrido de layout móvil (3 jugadores en los 3 juegos + flujo UX de 8 jugadores)
 cd client && npm run check:layout
 
-# Suites E2E (inicio de partida / unión tardía en los 3 juegos y recarga ante build desactualizado)
+# Suites E2E (inicio de partida / unión tardía en los 3 juegos, puntajes persistentes al cambiar de juego y recarga ante build desactualizado)
 cd client && npm run check:e2e
 ```
 
-El script `check:layout` ejecuta el flujo completo dos veces —en **Chromium** con perfil Android (`Pixel 7`, `360×640`) y en **WebKit** con perfil iPhone (`iPhone 13 Mini`, `375×629`)— validando en cada pantalla de **Impostor**, **El número** y **La Onda** (más el flujo de **8 jugadores** que verifica el spotlight y botones principales visibles sin scroll, `Ver todos` colapsado por defecto y persistente entre turnos, empates en `MatchResults` y el marcador para no-anfitriones durante la configuración) la consistencia de `--page-gutter`, ausencia de desbordamiento horizontal, transiciones asentadas y ajuste del encabezado. Guarda las capturas PNG en `layout-artifacts/chromium/` y `layout-artifacts/webkit/` (ignorado por Git).
+El script `check:layout` ejecuta el flujo completo dos veces —en **Chromium** con perfil Android (`Pixel 7`, `360×640`) y en **WebKit** con perfil iPhone (`iPhone 13 Mini`, `375×629`)— validando en cada pantalla de **Impostor**, **El número** y **La Onda** (más el flujo de **8 jugadores** que verifica el spotlight y botones principales visibles sin scroll, `Ver todos` colapsado por defecto y persistente entre turnos, empates en `MatchResults` y el marcador para no-anfitriones durante la configuración; además el lobby con **Reiniciar puntajes**, su diálogo de confirmación y el aviso de reinicio, y la leyenda de puntos de la revelación de La Onda) la consistencia de `--page-gutter`, ausencia de desbordamiento horizontal, transiciones asentadas y ajuste del encabezado. Guarda las capturas PNG en `layout-artifacts/chromium/` y `layout-artifacts/webkit/` (ignorado por Git).
 
 Opcionalmente puedes apuntar a un servidor ya levantado con `LAYOUT_CHECK_URL=http://localhost:2567` o filtrar motores con `LAYOUT_CHECK_ENGINES=chromium` (por defecto ejecuta `chromium,webkit`).
 
@@ -189,6 +190,12 @@ Juego para 3 o más jugadores en el que cada uno debe adivinar un número que **
 4. **Espectadores.** Quien entra a la sala con una partida de El número en curso es **espectador** hasta la próxima partida: ve el tablero (los números de todos los jugadores, turnos y resultados), pero no recibe número, no asigna, no confirma «Siguiente» y no cuenta para el quórum. Aparece un aviso «Espectador».
 5. **Fin.** La partida termina cuando todos adivinaron, se alcanza el máximo de rondas o, con **Última oportunidad** activada, cuando queda un único jugador conectado sin adivinar: ese jugador tiene un turno final (se anuncia con un aviso) y, acierte, falle o se acabe el tiempo, la partida termina con el motivo «Última oportunidad». Los desconectados y espectadores no cuentan como pendientes; si el jugador del turno final se desconecta y no vuelve en 15 s, el turno no se consume y espera. Con la opción desactivada continúa hasta el máximo de rondas. Quienes aciertan en la misma ronda con los mismos intentos empatan y comparten posición. La pantalla de resultados muestra el número de cada jugador, quién se lo asignó, sus intentos y el desglose de puntos (base, bonus por rondas sin usar y fallos). El anfitrión puede iniciar otra partida, abrir la configuración o volver a la sala.
 
+## Puntajes de la sala
+
+Los puntajes pertenecen a la sala, no a un juego: se acumulan entre Impostor, El número y La Onda mientras el grupo siga en la misma sala, y elegir otro juego o volver a la sala de espera nunca los modifica. Quien pierde su asiento (más de 60 s desconectado) y vuelve a entrar empieza de nuevo en 0.
+
+En la sala de espera, el anfitrión puede pulsar **Reiniciar puntajes** (deshabilitado si todos ya tienen 0). Tras confirmar en el diálogo (**Cancelar** / **Reiniciar**), todos los puntajes vuelven a 0 —incluidos los de jugadores desconectados dentro del periodo de gracia— y cada jugador ve el aviso «El anfitrión reinició los puntajes». No está disponible durante una partida.
+
 ## Cómo jugar «La Onda»
 
 Juego de espectro al estilo *Wavelength* para 3 o más jugadores: en cada turno, una persona conoce la posición secreta (0–100) entre dos conceptos opuestos y da una pista en voz alta para que el resto acerque su indicador lo más posible.
@@ -197,10 +204,10 @@ Juego de espectro al estilo *Wavelength* para 3 o más jugadores: en cada turno,
 2. **Fase de pista (máx. 45 s).** Quien da la pista ve el espectro y su **objetivo secreto** (0–100) con las zonas de puntuación (puede ocultarlo para proteger su pantalla). Todos los jugadores ven una cuenta regresiva de **45 s** para esta fase. Durante la fase de pista, quien da la pista puede pulsar **Cambiar espectro** una sola vez por turno si el espectro no le convence. La pista se dice siempre **en voz alta** (no hay campo de texto); al terminar, pulsa **Ya di mi pista · Iniciar tiempo**. Si pasan los **45 s** sin pulsar el botón, el temporizador para adivinar empieza automáticamente y ya no es posible cambiar el espectro.
 3. **Adivinar y fijar.** Al empezar el cronómetro, el resto de jugadores mueve el deslizador (0–100) libremente en su celular y pulsa **Fijar** cuando esté seguro. Las posiciones elegidas permanecen ocultas hasta la revelación; la pantalla solo muestra cuántos jugadores ya fijaron (`X de Y fijaron`).
 4. **Revelación (8 s) y puntuación.** Cuando todos fijan o se acaba el tiempo, se muestran durante **8 s** el objetivo, la marca de cada jugador con su nombre, distancia y puntos:
-   - `±3`: **4 puntos**
-   - `±8`: **3 puntos**
-   - `±15`: **2 puntos**
-   - `±25`: **1 punto**
+   - `±3`: **20 puntos**
+   - `±8`: **15 puntos**
+   - `±15`: **10 puntos**
+   - `±25`: **5 puntos**
    - Más de 25 o sin fijar: **0 puntos**
    - Quien dio la pista suma el **promedio redondeado** de los puntos que obtuvo el grupo en ese turno.
 5. **Desconexiones y espectadores.** Si quien da la pista se desconecta durante su turno, se abre una ventana de **15 s de gracia** (visible para el resto); si no vuelve a tiempo, el turno pasa al siguiente jugador sin contar como usado. Quien entra con una partida en curso participa como **espectador** (ve el espectro, el progreso y la revelación, sin dar pista ni fijar posición) y se suma como jugador en la siguiente partida.

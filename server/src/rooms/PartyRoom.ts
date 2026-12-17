@@ -223,6 +223,7 @@ export class PartyRoom extends Room<{ state: PartyRoomState }> {
         getConnectedPlayers: () => this.getConnectedPlayers(),
         sendError: (sessionId, code, message) =>
           this.sendErrorToClient(sessionId, code, message),
+        broadcastNotice: (code, message) => this.broadcast("notice", { code, message }),
       },
     );
   }
