@@ -3,3 +3,5 @@ dist/
 layout-artifacts/
 .env
 *.log
+CLAUDE.md
+AGENTS.md
