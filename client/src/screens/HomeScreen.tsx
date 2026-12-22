@@ -40,6 +40,7 @@ function HomeHero() {
     <section className="hero">
       <span className="hero-badge">Juegos en grupo desde tu celular</span>
       <h1 className="hero-title">Party Games</h1>
+      <span className="hero-divider" aria-hidden="true" />
       <p className="hero-subtitle">
         Crea una sala en segundos, comparte el código de 4 letras y jueguen
         juntos sin cuentas ni registros.
@@ -261,6 +262,7 @@ export function HomeScreen({
         onSubmit={handleSubmit}
       />
       <HomeHowItWorks />
+      <footer className="home-brand-footer">Astro Solutions</footer>
     </div>
   );
 }
