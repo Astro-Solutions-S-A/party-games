@@ -14,6 +14,7 @@ import type {
 import { CardRow } from "./VeintiunoCards.tsx";
 import {
   CollapsedBoard,
+  OwnHandPeek,
   VeintiunoMatchBar,
   VeintiunoSpectatorBanner,
 } from "./VeintiunoSharedCards.tsx";
@@ -172,6 +173,13 @@ export function VeintiunoVotingScreen({
             onSendGameAction={onSendGameAction}
           />
         }
+      />
+      {/* Below the spotlight, so it never pushes the vote buttons down. */}
+      <OwnHandPeek
+        game={game}
+        mySessionId={mySessionId}
+        spotlightId={game.judgedSessionId}
+        privateState={privateState}
       />
       <MyStatusLine
         status={voteStatus(viewer, myVote)}

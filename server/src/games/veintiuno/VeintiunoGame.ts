@@ -63,7 +63,7 @@ export class VeintiunoGame implements GameModule {
       case "start_round":
         return this.handleStart(ctx, sessionId);
       case "draw_card":
-        return handleDrawCard(ctx, rt, sessionId);
+        return handleDrawCard(ctx, rt, sessionId, payload);
       case "stand":
         return handleStand(ctx, rt, sessionId);
       case "cast_vote":

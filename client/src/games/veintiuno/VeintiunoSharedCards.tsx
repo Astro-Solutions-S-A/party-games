@@ -4,6 +4,7 @@ import { CollapsiblePlayerList } from "../../components/CollapsiblePlayerList.ts
 import type {
   PartyRoomSnapshot,
   VeintiunoHandSnapshot,
+  VeintiunoPrivateState,
   VeintiunoStateSnapshot,
 } from "../../net/types.ts";
 import { CardRow } from "./VeintiunoCards.tsx";
@@ -40,6 +41,49 @@ export function VeintiunoSpectatorBanner() {
         mirar, pero no pides cartas ni votas. Juegas desde la próxima partida.
       </span>
     </Banner>
+  );
+}
+
+/**
+ * The viewer's own hand while someone else is judged or revealed, to prepare a bluff.
+ * Built only from their private_state; nothing once their hand has been resolved.
+ */
+export function OwnHandPeek({
+  game,
+  mySessionId,
+  spotlightId,
+  privateState,
+}: {
+  game: VeintiunoStateSnapshot;
+  mySessionId: string;
+  /** Hand in the spotlight; its owner already sees it there. */
+  spotlightId: string;
+  privateState: VeintiunoPrivateState | null;
+}) {
+  const hand = game.hands.find((h) => h.sessionId === mySessionId);
+  const hidden = privateState?.hiddenCard;
+  if (!hand || hand.resolved || spotlightId === mySessionId || !hidden) {
+    return null;
+  }
+  return (
+    <section
+      className="veintiuno-own-hand"
+      aria-label="Tu mano oculta, solo la ves tú"
+      data-veintiuno-own-hand=""
+    >
+      <div className="veintiuno-hand-head">
+        <span className="section-eyebrow">Tu mano · solo tú la ves</span>
+        <span className="veintiuno-total">
+          Total real <strong>{privateState.total}</strong>
+        </span>
+      </div>
+      <div className="veintiuno-hand-body">
+        <CardRow cards={hand.cards} hidden={hidden} hiddenNote="Solo tú" />
+        {privateState.isOver && (
+          <span className="badge badge-danger">Te pasaste</span>
+        )}
+      </div>
+    </section>
   );
 }
 

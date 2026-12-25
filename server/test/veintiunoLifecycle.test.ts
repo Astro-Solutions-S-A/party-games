@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  draw,
   errorCode,
   finishResolution,
   handOf,
@@ -59,7 +60,7 @@ describe("21 Mentiroso disconnections and spectators", () => {
   it("closes the vote when the last pending voter leaves", async () => {
     const f = await setupMatch(4, [["2", "K", "3", "K", "5", "K", "6", "K", "4", "4", "4", "4"]]);
     const [, p2, p3, p4] = f.clients;
-    f.clients.forEach((c) => f.harness.action(c, "draw_card"));
+    f.clients.forEach((c) => draw(f, c));
     standAll(f);
     voteAll(f, "over", [p2, p3]);
     expect(stateOf(f).subPhase).toBe("voting");
@@ -70,7 +71,7 @@ describe("21 Mentiroso disconnections and spectators", () => {
 
   it("lets the clock end both phases when nobody is connected", async () => {
     const f = await setupMatch(3, [[...VOTED_HANDS]]);
-    f.clients.forEach((c) => f.harness.action(c, "draw_card"));
+    f.clients.forEach((c) => draw(f, c));
     f.clients.forEach((c) => f.harness.drop(c));
     expect(stateOf(f).subPhase).toBe("drawing");
     vi.advanceTimersByTime(30_000);
@@ -85,7 +86,7 @@ describe("21 Mentiroso disconnections and spectators", () => {
   it("keeps a cast vote after its voter drops and closes on the connected voters", async () => {
     const f = await setupMatch(4, [["2", "K", "3", "K", "5", "K", "6", "K", "4", "4", "4", "4"]]);
     const [, p2, p3, p4] = f.clients;
-    f.clients.forEach((c) => f.harness.action(c, "draw_card"));
+    f.clients.forEach((c) => draw(f, c));
     standAll(f);
     const state = stateOf(f);
     f.harness.action(p2, "cast_vote", { vote: "over" });
@@ -158,9 +159,9 @@ describe("21 Mentiroso disconnections and spectators", () => {
     const late = f.harness.join("p9", "Tarde");
     expect(Array.from(stateOf(f).spectatorIds)).toEqual(["p9"]);
     expect(privateOf(f, late)).toMatchObject({ spectator: true, hiddenCard: null, total: null });
-    f.harness.action(late, "draw_card");
+    draw(f, late);
     expect(errorCode(f, late)).toBe("SPECTATOR_CANNOT_PLAY");
-    f.clients.forEach((c) => f.harness.action(c, "draw_card"));
+    f.clients.forEach((c) => draw(f, c));
     standAll(f);
     expect(stateOf(f).eligibleVoterCount).toBe(2);
     f.harness.action(late, "cast_vote", { vote: "over" });

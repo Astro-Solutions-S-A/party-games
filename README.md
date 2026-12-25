@@ -130,11 +130,11 @@ Después de compilar cliente y servidor (`cd client && npm run build && cd ../se
 # Recorrido de layout móvil (3 jugadores en Impostor, El número y La Onda + flujos de 8 jugadores, incluido 21 Mentiroso)
 cd client && npm run check:layout
 
-# Suites E2E (inicio de partida en los 4 juegos y unión tardía, puntajes persistentes al cambiar de juego, recarga ante build desactualizado y una ronda completa de 21 Mentiroso)
+# Suites E2E (inicio de partida en los 4 juegos y unión tardía, puntajes persistentes al cambiar de juego, recarga ante build desactualizado y una ronda completa de 21 Mentiroso, más un toque en **Otra** sin conexión que no saca carta en la ronda siguiente)
 cd client && npm run check:e2e
 ```
 
-El script `check:layout` ejecuta el flujo completo dos veces —en **Chromium** con perfil Android (`Pixel 7`, `360×640`) y en **WebKit** con perfil iPhone (`iPhone 13 Mini`, `375×629`)— validando en cada pantalla de **Impostor**, **El número** y **La Onda** (más el flujo de **8 jugadores** que verifica el spotlight y botones principales visibles sin scroll, `Ver todos` colapsado por defecto y persistente entre turnos, empates en `MatchResults` y el marcador para no-anfitriones durante la configuración; además el lobby con **Reiniciar puntajes**, su diálogo de confirmación y el aviso de reinicio, y la leyenda de puntos de la revelación de La Onda; y el recorrido de **21 Mentiroso** con 8 jugadores: configuración, pedir cartas con **Otra** y **Me planto** visibles con y sin scroll, votación, jugador juzgado, revelación, resultados y espectador) la consistencia de `--page-gutter`, ausencia de desbordamiento horizontal, transiciones asentadas y ajuste del encabezado. Guarda las capturas PNG en `layout-artifacts/chromium/` y `layout-artifacts/webkit/` (ignorado por Git).
+El script `check:layout` ejecuta el flujo completo dos veces —en **Chromium** con perfil Android (`Pixel 7`, `360×640`) y en **WebKit** con perfil iPhone (`iPhone 13 Mini`, `375×629`)— validando en cada pantalla de **Impostor**, **El número** y **La Onda** (más el flujo de **8 jugadores** que verifica el spotlight y botones principales visibles sin scroll, `Ver todos` colapsado por defecto y persistente entre turnos, empates en `MatchResults` y el marcador para no-anfitriones durante la configuración; además el lobby con **Reiniciar puntajes**, su diálogo de confirmación y el aviso de reinicio, y la leyenda de puntos de la revelación de La Onda; y el recorrido de **21 Mentiroso** con 8 jugadores: configuración, pedir cartas con **Otra** y **Me planto** visibles con y sin scroll, votación, jugador juzgado, revelación, resultados y espectador; además el doble toque en **Otra** (una sola carta), la mano propia compacta mientras se juzga a otro y que cada mano juzgada abra arriba, incluidas dos revelaciones seguidas) la consistencia de `--page-gutter`, ausencia de desbordamiento horizontal, transiciones asentadas y ajuste del encabezado. Guarda las capturas PNG en `layout-artifacts/chromium/` y `layout-artifacts/webkit/` (ignorado por Git).
 
 Opcionalmente puedes apuntar a un servidor ya levantado con `LAYOUT_CHECK_URL=http://localhost:2567` o filtrar motores con `LAYOUT_CHECK_ENGINES=chromium` (por defecto ejecuta `chromium,webkit`).
 
@@ -219,13 +219,15 @@ Juego de espectro al estilo *Wavelength* para 3 o más jugadores: en cada turno,
 Juego de cartas y engaño para 3 o más jugadores, solo por puntos (sin apuestas): todos piden cartas a la vez y después la mesa vota quién se pasó de 21. Las defensas y las mentiras se dicen de viva voz.
 
 1. **Configuración (anfitrión).** En la sala, el anfitrión elige **21 Mentiroso** y pulsa **Empezar partida**. Define las **Rondas** (1–5, por defecto 3), el **Tiempo para pedir** (15–60 s, por defecto 30) y el **Tiempo para votar** (10–30 s, por defecto 15), y pulsa **Comenzar partida**. Cada ronda usa un mazo nuevo de 52 cartas (dos con más de 8 jugadores).
-2. **Pedir cartas.** Cada jugador recibe una carta **oculta** (solo la ve su dueño) y una visible. Sin turnos, cada quien pulsa **Otra** (una carta más, a la vista de todos) o **Me planto**. Todos ven en vivo las cartas visibles, su suma (ases como 1) y quién sigue **Pidiendo** o está **Plantado**; cada uno ve además su total real (un as vale 1 u 11).
+2. **Pedir cartas.** Cada jugador recibe una carta **oculta** (solo la ve su dueño) y una visible. Sin turnos, cada quien pulsa **Otra** (una carta más, a la vista de todos) o **Me planto**. Todos ven en vivo las cartas visibles, su suma (ases como 1) y quién sigue **Pidiendo** o está **Plantado**; cada uno ve además su total real (un as vale 1 u 11). Tocar **Otra** varias veces antes de que llegue la carta pide una sola.
 3. **Pasarse.** Quien pasa de 21 es el único que lo sabe: ya no puede pedir y debe plantarse disimulando. No hay plantado automático ni con 21 ni al pasarse. La fase termina cuando todos los conectados se plantan o se agota el tiempo (quien no lo hizo queda plantado).
 4. **La mesa juzga.** Las manos se resuelven de una en una (empieza un jugador distinto cada ronda), según la suma **visible**:
    - **11 o menos:** no pudo pasarse; no se vota.
    - **12 a 20:** los demás, incluidos quienes se pasaron, votan en secreto **Se pasó** o **No se pasó**. El juzgado no vota. Un empate (o ningún voto) cuenta como «No se pasó».
    - **21 o más:** ya se pasó a la vista; 0 puntos y sin votación.
 5. **Revelación (8 s).** Se muestran la carta oculta, el total real, cada voto y los puntos.
+
+   Mientras se juzga o revela la mano de otro, quien aún no ha sido revelado sigue viendo, solo en su pantalla, su carta oculta y su total real para preparar su defensa.
 6. **Puntos.**
 
    | Situación | Puntos |

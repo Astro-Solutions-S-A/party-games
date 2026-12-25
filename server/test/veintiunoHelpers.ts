@@ -89,6 +89,19 @@ export function scoreOf(f: Fixture, client: FakeClient): number {
   return f.harness.room.state.players.get(client.sessionId)!.score;
 }
 
+/** What 'Otra' sends: the deal on screen (match and round) and the face-up cards in it. */
+export function drawRequest(f: Fixture, client: FakeClient) {
+  return {
+    roundNumber: (f.harness.room.state as PartyRoomState).roundNumber,
+    currentRound: stateOf(f).currentRound,
+    cardCount: handOf(f, client)?.cards.length ?? 1,
+  };
+}
+
+export function draw(f: Fixture, client: FakeClient): void {
+  f.harness.action(client, "draw_card", drawRequest(f, client));
+}
+
 export function standAll(f: Fixture, clients: readonly FakeClient[] = f.clients): void {
   clients.forEach((client) => f.harness.action(client, "stand"));
 }

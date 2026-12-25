@@ -3,10 +3,14 @@ import { verifyScreen } from "./layout-helpers.mjs";
 import {
   VOTE_NOT_OVER,
   VOTE_OVER,
+  assertAtTop,
   castVote,
+  doubleTapDraw,
   drawToVoteRange,
   findJudged,
   openVeintiunoConfig,
+  ownHand,
+  scrollToBottom,
   setShortMatch,
   stand,
   startMatch,
@@ -48,9 +52,9 @@ async function verify(runCtx, page, name) {
   await assertNoClippedContent(runCtx, page, name);
 }
 
-async function assertActionsReachable(page, where) {
+async function assertActionsReachable(page, where, labels = ["Otra", "Me planto"]) {
   const viewport = page.viewportSize();
-  for (const label of ["Otra", "Me planto"]) {
+  for (const label of labels) {
     const box = await page.getByRole("button", { name: label, exact: true }).boundingBox();
     if (!box || box.y < 0 || box.y + box.height > viewport.height + 1) {
       throw new Error(`"${label}" outside the viewport ${where}: ${JSON.stringify(box)}`);
@@ -86,9 +90,42 @@ async function checkDrawingScroll(runCtx, page) {
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
 }
 
+/** A further tap after a double tap draws again; a player who went over cannot, so try the next. */
+async function checkRepeatedDraws(drawers) {
+  for (const player of drawers) {
+    await doubleTapDraw(player.page);
+    if (await player.page.getByRole("button", { name: "Otra", exact: true }).isEnabled()) {
+      await doubleTapDraw(player.page);
+      return;
+    }
+  }
+  throw new Error("Every drawer went over with one card");
+}
+
+/** Other players' moves must not move the viewer's page. */
+async function assertScrollKept(page, act, where) {
+  const before = await scrollToBottom(page);
+  await act();
+  await page.waitForTimeout(600);
+  const after = await page.evaluate(() => window.scrollY);
+  if (Math.abs(after - before) > 1) throw new Error(`Scroll moved ${where}: ${before} -> ${after}`);
+}
+
+/** Best effort: a short reveal has nowhere to scroll. */
+async function pushDown(page) {
+  await page.evaluate(() =>
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }),
+  );
+}
+
+async function assertNoOwnHand(page, who) {
+  if ((await ownHand(page).count()) !== 0) throw new Error(`${who} sees a compact own hand`);
+}
+
 async function runDrawing(runCtx, players, spectator, baseUrl, code) {
   const [ana, ...others] = players;
   const drawers = others.slice(0, 6);
+  await checkRepeatedDraws(drawers);
   await Promise.all(drawers.map((p) => drawToVoteRange(p.page)));
   await verify(runCtx, ana.page, "veintiuno-02-drawing-8p");
   await checkDrawingScroll(runCtx, ana.page);
@@ -102,16 +139,27 @@ async function runDrawing(runCtx, players, spectator, baseUrl, code) {
 
   const sums = await Promise.all(players.map((p) => visibleSum(p.page)));
   if (!sums.some((s) => s >= 12 && s <= 20)) console.log("No voted hand this deal");
-  await Promise.all(players.map((p) => stand(p.page)));
+  await assertScrollKept(ana.page, () => stand(drawers[0].page), "while another player stood");
+  await Promise.all(players.filter((p) => p !== drawers[0]).map((p) => stand(p.page)));
 }
 
 async function captureVoting(runCtx, players, spectator) {
   const judged = await findJudged(players);
-  const voters = players.filter((p) => p !== judged);
-  await castVote(voters[0].page, VOTE_OVER);
-  await voters[1].page.getByText("1 de 7 votaron").waitFor();
-  await verify(runCtx, voters[1].page, "veintiuno-04-voting");
+  const others = players.filter((p) => p !== judged);
+  // voters[1] must still be waiting for their own reveal, to measure the compact hand.
+  const owns = await Promise.all(others.map((p) => ownHand(p.page).count()));
+  const waiting = others[owns.indexOf(1)];
+  if (!waiting) throw new Error("No voter with an unresolved hand in the first vote");
+  const rest = others.filter((p) => p !== waiting);
+  const voters = [rest[0], waiting, ...rest.slice(1)];
+  await verify(runCtx, waiting.page, "veintiuno-04-voting");
+  await assertAtTop(waiting.page, "Voting");
+  await assertActionsReachable(waiting.page, "while voting", [VOTE_OVER, VOTE_NOT_OVER]);
+  await assertNoOwnHand(judged.page, "The judged player");
+  await assertNoOwnHand(spectator.page, "The spectator");
   await voters[1].page.getByRole("button", { name: /^Ver todos/ }).click();
+  await assertScrollKept(voters[1].page, () => castVote(voters[0].page, VOTE_OVER), "on a vote");
+  await voters[1].page.getByText("1 de 7 votaron").waitFor();
   await verify(runCtx, voters[1].page, "veintiuno-04b-voting-board");
   await voters[1].page.getByRole("button", { name: /^Ver todos/ }).click();
   await verify(runCtx, voters[0].page, "veintiuno-04c-voted");
@@ -129,7 +177,11 @@ async function runResolution(runCtx, players, spectator) {
   let revealDone = false;
   for (let i = 1; i <= count; i += 1) {
     const hand = await waitForHand(players[0].page, i, count);
-    if (hand.stage === "reveal") continue;
+    await assertAtTop(players[0].page, `Hand ${i} (${hand.stage})`);
+    if (hand.stage === "reveal") {
+      await pushDown(players[0].page);
+      continue;
+    }
     let voters;
     if (!votingDone) {
       await Promise.all(players.map((p) => p.page.getByText(/votaron$/).waitFor()));
@@ -143,10 +195,31 @@ async function runResolution(runCtx, players, spectator) {
     if (!revealDone) {
       await players[0].page.locator('[aria-label="Mano revelada"]').waitFor();
       await verify(runCtx, players[0].page, "veintiuno-07-reveal");
+      await assertNoOwnHand(spectator.page, "The spectator");
       revealDone = true;
     }
+    await players[0].page.locator('[aria-label="Mano revelada"]').waitFor();
+    await pushDown(players[0].page);
   }
   if (!votingDone) throw new Error("No hand reached a vote with seven drawing players");
+}
+
+/** A second match where nobody draws: every hand is revealed without a vote, back to back. */
+async function checkConsecutiveReveals(runCtx, players) {
+  await players[0].page.getByRole("button", { name: "Nueva partida" }).click();
+  await Promise.all(players.map((p) => p.page.locator('[aria-label="Tu mano"]').waitFor()));
+  await Promise.all(players.map((p) => stand(p.page)));
+  const first = await waitForHand(players[0].page, 1, players.length);
+  if (first.stage !== "reveal") throw new Error("A single visible card opened a vote");
+  const viewer = players.find((p) => p.name !== first.name);
+  await ownHand(viewer.page).waitFor({ timeout: 3000 });
+  await verify(runCtx, viewer.page, "veintiuno-10-reveal-waiting");
+  // With the board open there is surely somewhere to scroll.
+  await viewer.page.getByRole("button", { name: /^Ver todos/ }).click();
+  await scrollToBottom(viewer.page);
+  const second = await waitForHand(viewer.page, 2, players.length);
+  if (second.stage !== "reveal") throw new Error("A single visible card opened a vote");
+  await assertAtTop(viewer.page, "The second reveal in a row");
 }
 
 export async function runVeintiunoFlow(runCtx, _unusedPlayers, baseUrl) {
@@ -168,6 +241,10 @@ export async function runVeintiunoFlow(runCtx, _unusedPlayers, baseUrl) {
     await host.page.getByRole("button", { name: "Reglas y puntos" }).click();
     await verify(runCtx, host.page, "veintiuno-08b-results-rules");
     await verify(runCtx, spectator.page, "veintiuno-09-spectator-results");
+    // Gone before the next deal, so it stays at 8 participants.
+    await spectator.context.close();
+    await host.page.waitForTimeout(500);
+    await checkConsecutiveReveals(runCtx, players);
   } finally {
     await Promise.all([...players, spectator].map((p) => p.context.close()));
   }

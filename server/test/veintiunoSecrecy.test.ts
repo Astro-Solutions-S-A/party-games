@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Rank } from "../src/games/veintiuno/deck.js";
-import { type Fixture, privateOf, setupMatch, standAll, stateOf } from "./veintiunoHelpers.js";
+import { draw, type Fixture, privateOf, setupMatch, standAll, stateOf } from "./veintiunoHelpers.js";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -23,9 +23,9 @@ async function play(hidden: Rank) {
   const [p1, p2, p3] = f.clients;
   const seen: Record<string, string> = {};
 
-  f.harness.action(p1, "draw_card");
+  draw(f, p1);
   if (privateOf(f, p1).isOver) {
-    f.harness.action(p1, "draw_card");
+    draw(f, p1);
   }
   const p1Private = privateOf(f, p1);
   seen.drawing = seenByOthers(f);
@@ -68,7 +68,7 @@ describe("21 Mentiroso secrecy", () => {
   it("sends each player only their own secrets and syncs face-up cards only", async () => {
     const f = await setupMatch(3, [["K", "5", "Q", "6", "J", "7", "9"]]);
     const [p1, p2, p3] = f.clients;
-    f.harness.action(p1, "draw_card");
+    draw(f, p1);
     standAll(f);
     f.harness.action(p2, "cast_vote", { vote: "over" });
     const state = stateOf(f).toJSON();

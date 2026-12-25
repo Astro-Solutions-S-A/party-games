@@ -12,6 +12,7 @@ import { formatCount } from "../../utils/pluralize.ts";
 import { CardRow } from "./VeintiunoCards.tsx";
 import {
   CollapsedBoard,
+  OwnHandPeek,
   VeintiunoMatchBar,
   VeintiunoSpectatorBanner,
 } from "./VeintiunoSharedCards.tsx";
@@ -131,6 +132,12 @@ export function VeintiunoRevealScreen({
       <RevealSpotlight
         roomState={roomState}
         isMe={lastReveal.sessionId === mySessionId}
+      />
+      <OwnHandPeek
+        game={game}
+        mySessionId={mySessionId}
+        spotlightId={lastReveal.sessionId}
+        privateState={privateState}
       />
       {lastReveal.kind === "voted" && (
         <VotesCard reveal={lastReveal} mySessionId={mySessionId} />

@@ -35,14 +35,15 @@ function matchingPrivateState(
 
 export function VeintiunoGameView(props: VeintiunoGameViewProps) {
   const { roomState, mySessionId, onSendGameAction } = props;
-  const { subPhase, lastReveal } = roomState.veintiuno;
+  const { subPhase, turnNumber, lastReveal } = roomState.veintiuno;
   const privateState = matchingPrivateState(props.privateState, subPhase);
   const screen = { roomState, mySessionId, privateState };
 
-  // Scroll carries over between sub-phases and would open a screen mid-page.
+  // Scroll carries over and would open a screen mid-page. turnNumber changes with each
+  // judged hand, which covers back-to-back reveals that share a sub-phase.
   useLayoutEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
-  }, [subPhase]);
+  }, [subPhase, turnNumber]);
 
   if (roomState.phase === "config" || subPhase === "config") {
     return (

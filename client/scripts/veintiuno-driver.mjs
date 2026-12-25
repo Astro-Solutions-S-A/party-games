@@ -20,10 +20,10 @@ export async function openVeintiunoConfig(players, baseUrl) {
   return code;
 }
 
-/** One round and the longest clocks, so no step depends on a timeout. */
-export async function setShortMatch(host) {
+/** Few rounds and the longest clocks, so no step depends on a timeout. */
+export async function setShortMatch(host, rounds = 1) {
   const fields = [
-    ["veintiuno-rounds", "1"],
+    ["veintiuno-rounds", String(rounds)],
     ["veintiuno-draw-seconds", "60"],
     ["veintiuno-vote-seconds", "30"],
   ];
@@ -45,26 +45,39 @@ export async function visibleSum(page) {
   return Number(await hand(page).locator(".veintiuno-sum strong").textContent());
 }
 
-async function drawOne(page) {
-  const before = await hand(page).locator(".veintiuno-card").count();
-  await page.getByRole("button", { name: "Otra", exact: true }).click();
+/**
+ * Taps "Otra" twice before the server can answer, as a slow phone does: exactly one card
+ * must arrive and no error may show. Every draw in these checks goes through here.
+ */
+export async function doubleTapDraw(page) {
+  const cards = hand(page).locator(".veintiuno-card");
+  const before = await cards.count();
+  await page.getByRole("button", { name: "Otra", exact: true }).evaluate((button) => {
+    button.click();
+    button.click();
+  });
   await page.waitForFunction(
     (n) => document.querySelectorAll('[aria-label="Tu mano"] .veintiuno-card').length > n,
     before,
   );
-  // The private total travels in its own message.
-  await page.waitForTimeout(150);
+  // A second card or an error, if the server sent one, arrives within this window.
+  await page.waitForTimeout(500);
+  const added = (await cards.count()) - before;
+  if (added !== 1) throw new Error(`Double tap on "Otra" added ${added} cards`);
+  if ((await page.getByText("ya no puedes pedir más cartas").count()) !== 0) {
+    throw new Error('Double tap on "Otra" showed an error');
+  }
 }
 
 /** Draws until the visible sum reaches 12; it ends in 12-21, never over in private. */
 export async function drawToVoteRange(page) {
-  while ((await visibleSum(page)) < 12) await drawOne(page);
+  while ((await visibleSum(page)) < 12) await doubleTapDraw(page);
 }
 
 /** Draws until the game blocks "Otra": the hand is then over 21 for sure. */
 export async function drawUntilOver(page) {
   const otra = page.getByRole("button", { name: "Otra", exact: true });
-  while (await otra.isEnabled()) await drawOne(page);
+  while (await otra.isEnabled()) await doubleTapDraw(page);
   await page.getByText("Te pasaste de 21. Solo tú lo ves").waitFor();
 }
 
@@ -100,6 +113,22 @@ export async function findJudged(players) {
     if (await player.page.getByText("La mesa vota sobre ti").isVisible()) return player;
   }
   throw new Error("Judged player not found");
+}
+
+export const ownHand = (page) => page.locator("[data-veintiuno-own-hand]");
+
+export async function scrollToBottom(page) {
+  const y = await page.evaluate(() => {
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
+    return window.scrollY;
+  });
+  if (y === 0) throw new Error("Screen too short to check the scroll position");
+  return y;
+}
+
+export async function assertAtTop(page, where) {
+  const y = await page.evaluate(() => window.scrollY);
+  if (y !== 0) throw new Error(`${where} opened mid-page: scrollY=${y}`);
 }
 
 export async function castVote(page, vote) {

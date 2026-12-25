@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Rank } from "../src/games/veintiuno/deck.js";
 import {
+  draw,
   errorCode,
   finishResolution,
   handOf,
@@ -70,19 +71,19 @@ describe("21 Mentiroso setup and drawing", () => {
   it("rejects drawing after going over or standing, telling only the sender", async () => {
     const f = await setupMatch(3, [["K", "Q", "5", "6", "2", "3", "5", "9"]]);
     const [p1, p2] = f.clients;
-    f.harness.action(p1, "draw_card");
+    draw(f, p1);
     expect(privateOf(f, p1)).toMatchObject({ total: 25, isOver: true });
     expect(handOf(f, p1).stood).toBe(false);
 
     const before = JSON.stringify(stateOf(f).toJSON());
     const othersBefore = p2.sentMessages.length;
-    f.harness.action(p1, "draw_card");
+    draw(f, p1);
     expect(errorCode(f, p1)).toBe("OVER_LIMIT");
     expect(JSON.stringify(stateOf(f).toJSON())).toBe(before);
     expect(p2.sentMessages).toHaveLength(othersBefore);
 
     f.harness.action(p2, "stand");
-    f.harness.action(p2, "draw_card");
+    draw(f, p2);
     expect(errorCode(f, p2)).toBe("ALREADY_STOOD");
     f.harness.action(p2, "stand");
     expect(errorCode(f, p2)).toBe("ALREADY_STOOD");
@@ -116,8 +117,8 @@ describe("21 Mentiroso voting, reveal and scoring", () => {
     const [p1, p2, p3, p4] = f.clients;
     f.harness.action(p1, "cast_vote", { vote: "over" });
     expect(errorCode(f, p1)).toBe("INVALID_PHASE");
-    f.harness.action(p2, "draw_card");
-    f.harness.action(p1, "draw_card");
+    draw(f, p2);
+    draw(f, p1);
     standAll(f);
 
     const state = stateOf(f);
@@ -154,7 +155,7 @@ describe("21 Mentiroso voting, reveal and scoring", () => {
     const ranks: Rank[] = [hidden as Rank, "4", "2", "3", "2", "3", "K"];
     const f = await setupMatch(3, [[...ranks]]);
     const [p1, ...voters] = f.clients;
-    f.harness.action(p1, "draw_card");
+    draw(f, p1);
     standAll(f);
     votes.forEach((vote, i) => f.harness.action(voters[i], "cast_vote", { vote }));
     if (votes.length < 2) {
@@ -188,11 +189,11 @@ describe("21 Mentiroso voting, reveal and scoring", () => {
     // visible: p1 = 11, p2 = 12, p3 = 20, p4 = 21
     const f = await setupMatch(4, [["9", "5", "9", "7", "A", "K", "2", "J", "6", "5", "Q", "K", "A"]]);
     const [p1, p2, p3, p4] = f.clients;
-    f.harness.action(p1, "draw_card"); // 5 + 6 = 11
-    f.harness.action(p2, "draw_card"); // 7 + 5 = 12
-    f.harness.action(p3, "draw_card"); // K + Q = 20
-    f.harness.action(p4, "draw_card"); // J + K = 20
-    f.harness.action(p4, "draw_card"); // not allowed: already over
+    draw(f, p1); // 5 + 6 = 11
+    draw(f, p2); // 7 + 5 = 12
+    draw(f, p3); // K + Q = 20
+    draw(f, p4); // J + K = 20
+    draw(f, p4); // not allowed: already over
     standAll(f);
     expect(errorCode(f, p4)).toBe("OVER_LIMIT");
     const state = stateOf(f);
@@ -211,8 +212,8 @@ describe("21 Mentiroso voting, reveal and scoring", () => {
     f.harness.dispose();
 
     const over = await setupMatch(3, [["2", "K", "2", "3", "2", "3", "A", "Q"]]);
-    over.harness.action(over.clients[0], "draw_card"); // visible K + A = 11
-    over.harness.action(over.clients[0], "draw_card"); // visible 21
+    draw(over, over.clients[0]); // visible K + A = 11
+    draw(over, over.clients[0]); // visible 21
     standAll(over);
     expect(stateOf(over).subPhase).toBe("reveal");
     expect(stateOf(over).lastReveal.toJSON()).toMatchObject({

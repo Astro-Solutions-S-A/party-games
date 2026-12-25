@@ -1,6 +1,7 @@
 // One full round of '21 Mentiroso' with what each role may and may not see.
 // Ana and Dani draw up to a visible 12, Bruno stands on one card (never voted)
 // and Carla draws until she is secretly over.
+import { runOfflineScenario } from "./e2e-veintiuno-offline.mjs";
 import { resolveSelectedEngines, startServerIfNeeded } from "./layout-helpers.mjs";
 import {
   VOTE_NOT_OVER,
@@ -10,6 +11,7 @@ import {
   drawUntilOver,
   findJudged,
   openVeintiunoConfig,
+  ownHand,
   readOwnSecret,
   setShortMatch,
   stand,
@@ -37,11 +39,11 @@ function expectedHandPoints({ visible, total }, saidOver) {
 const signed = (n) => (n > 0 ? `+${n}` : String(n));
 const appText = (page) => page.locator("[data-app-shell-content]").innerText();
 
-/** Screen text without the viewer's own hand and buttons, which may name their own secrets. */
+/** Screen text without the viewer's own hand (either form) and buttons, which may name their own secrets. */
 const textAboutOthers = (page) =>
   page.locator("[data-app-shell-content]").evaluate((content) => {
     const copy = content.cloneNode(true);
-    for (const own of copy.querySelectorAll('[aria-label="Tu mano"], [data-veintiuno-actions]')) own.remove();
+    for (const own of copy.querySelectorAll('[aria-label="Tu mano"], [data-veintiuno-own-hand], [data-veintiuno-actions]')) own.remove();
     return copy.textContent;
   });
 
@@ -63,6 +65,28 @@ async function assertPublicBoard(viewer, hands) {
     assert((await row.locator(".veintiuno-card.is-back").count()) === 1, `${name}: missing face-down card`);
     assert((await row.locator(".veintiuno-card").count()) === hand.cards, `${name}: wrong card count`);
     assert((await row.innerText()).includes("Pidiendo"), `${viewer.name}: ${name} should look like still drawing`);
+  }
+}
+
+/**
+ * The compact own hand: only for participants still to be resolved, never for the one in
+ * the spotlight, and always the viewer's own card and total.
+ */
+async function assertOwnHands(players, hands, resolved, spotlightName) {
+  for (const player of players) {
+    const own = ownHand(player.page);
+    const expected = !resolved.has(player.name) && player.name !== spotlightName;
+    if (!expected) {
+      assert((await own.count()) === 0, `${player.name} should not see the compact own hand`);
+      continue;
+    }
+    await own.waitFor({ timeout: 3000 }).catch(() => assert(false, `${player.name}: compact own hand missing`));
+    const hand = hands.get(player.name);
+    const card = await own.locator(".is-hole").getAttribute("aria-label");
+    assert(card.startsWith(hand.label), `${player.name}: compact hand shows the wrong card`);
+    const text = await own.innerText();
+    assert(text.includes(`Total real ${hand.total}`), `${player.name}: wrong compact total: ${text}`);
+    assert(text.toLowerCase().includes("solo tú"), `${player.name}: compact hand not marked as private`);
   }
 }
 
@@ -157,6 +181,7 @@ async function assertReveal(players, name, hand, votes, points) {
 async function playResolution(players, hands) {
   const points = new Map(NAMES.map((name) => [name, 0]));
   let votedHands = 0;
+  const resolved = new Set();
   for (let i = 1; i <= players.length; i += 1) {
     const stage = await waitForHand(players[0].page, i, players.length);
     await Promise.all(players.map((p) => p.page.getByText(`Jugador ${i} de ${players.length}`).waitFor()));
@@ -164,6 +189,7 @@ async function playResolution(players, hands) {
     let votes = new Map();
     if (stage.stage === "voting") {
       const judged = await findJudged(players);
+      await assertOwnHands(players, hands, resolved, judged.name);
       ({ judgedName: name, votes } = await playVote(players, hands.get(judged.name), votedHands === 0));
       votedHands += 1;
     }
@@ -171,6 +197,8 @@ async function playResolution(players, hands) {
     const votable = hand.visible >= 12 && hand.visible <= 20;
     assert(votable === (stage.stage === "voting"), `${name}: visible ${hand.visible} went to ${stage.stage}`);
     await assertReveal(players, name, hand, votes, points);
+    resolved.add(name);
+    await assertOwnHands(players, hands, resolved, name);
   }
   return { points, votedHands };
 }
@@ -242,9 +270,10 @@ async function main() {
       const browser = await engine.launcher.launch();
       try {
         await runScenario(browser, engine, server.baseUrl);
+        await runOfflineScenario(browser, engine, server.baseUrl);
       } catch (err) {
         failed = true;
-        console.error(`FAIL ${engine.name}/veintiuno-round: ${err.message.split("\n").slice(0, 4).join(" | ")}`);
+        console.error(`FAIL ${engine.name}/veintiuno: ${err.message.split("\n").slice(0, 4).join(" | ")}`);
       } finally {
         await browser.close();
       }

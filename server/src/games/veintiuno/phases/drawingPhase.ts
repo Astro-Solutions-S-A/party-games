@@ -152,9 +152,20 @@ export function handleDrawCard(
   ctx: GameRoomContext,
   runtime: VeintiunoRuntime,
   sessionId: string,
+  payload: Record<string, unknown>,
 ): void {
-  const synced = activeHand(ctx, runtime, sessionId);
   const hand = runtime.hands.get(sessionId);
+  // The request names what the sender saw when tapping: the deal (match and round) and
+  // the face-up cards in their hand. A repeated tap has an old count; one the SDK queued
+  // while offline can arrive in a later round or match. Both are dropped silently, before
+  // any check that would answer with an error. Missing or malformed values never match.
+  const sameDeal =
+    payload.roundNumber === ctx.state.roundNumber &&
+    payload.currentRound === ctx.state.veintiuno.currentRound;
+  if (!sameDeal || (hand && payload.cardCount !== hand.visible.length)) {
+    return;
+  }
+  const synced = activeHand(ctx, runtime, sessionId);
   if (!synced || !hand) {
     return;
   }

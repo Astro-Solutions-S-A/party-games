@@ -44,11 +44,20 @@ function MyHandCard({
   );
 }
 
+/** What the viewer sees when tapping 'Otra'; the server drops anything out of date. */
+interface DrawRequest extends Record<string, unknown> {
+  roundNumber: number;
+  currentRound: number;
+  cardCount: number;
+}
+
 function DrawActions({
+  request,
   stood,
   isOver,
   onSendGameAction,
 }: {
+  request: DrawRequest;
   stood: boolean;
   isOver: boolean;
   onSendGameAction: SendGameAction;
@@ -71,7 +80,7 @@ function DrawActions({
         <Button
           size="lg"
           disabled={isOver}
-          onClick={() => onSendGameAction("draw_card")}
+          onClick={() => onSendGameAction("draw_card", request)}
         >
           Otra
         </Button>
@@ -131,6 +140,11 @@ export function VeintiunoDrawingScreen({
         <div className="veintiuno-actions" data-veintiuno-actions="">
           {timer}
           <DrawActions
+            request={{
+              roundNumber: roomState.roundNumber,
+              currentRound: game.currentRound,
+              cardCount: myHand.cards.length,
+            }}
             stood={myHand.stood}
             isOver={privateState?.isOver ?? false}
             onSendGameAction={onSendGameAction}
