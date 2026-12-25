@@ -11,8 +11,8 @@
     "check:layout": "node scripts/layout-check.mjs",
     "check:layout:docker": "node scripts/layout-docker.mjs",
     "check:layout:install": "playwright install chromium webkit",
-    "check:e2e": "node scripts/e2e-start-game.mjs && node scripts/e2e-room-scores.mjs && node scripts/e2e-stale-build.mjs",
-    "check:e2e:docker": "node scripts/layout-docker.mjs scripts/e2e-start-game.mjs && node scripts/layout-docker.mjs scripts/e2e-room-scores.mjs && node scripts/layout-docker.mjs scripts/e2e-stale-build.mjs",
+    "check:e2e": "node scripts/e2e-start-game.mjs && node scripts/e2e-room-scores.mjs && node scripts/e2e-stale-build.mjs && node scripts/e2e-veintiuno.mjs",
+    "check:e2e:docker": "node scripts/layout-docker.mjs scripts/e2e-start-game.mjs && node scripts/layout-docker.mjs scripts/e2e-room-scores.mjs && node scripts/layout-docker.mjs scripts/e2e-stale-build.mjs && node scripts/layout-docker.mjs scripts/e2e-veintiuno.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

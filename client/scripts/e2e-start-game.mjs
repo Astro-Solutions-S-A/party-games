@@ -5,6 +5,7 @@ const GAMES = [
   { label: "Impostor" },
   { label: "El número" },
   { label: "La Onda" },
+  { label: "21 Mentiroso" },
 ];
 const CONFIG_TEXT = "Configuración de la partida";
 const WAITING_CONFIG_TEXT = "El anfitrión está configurando…";

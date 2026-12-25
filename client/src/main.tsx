@@ -15,6 +15,7 @@ import "./styles/impostor.css";
 import "./styles/numero.css";
 import "./styles/spectrum.css";
 import "./styles/onda.css";
+import "./styles/veintiuno.css";
 import App from "./App.tsx";
 
 createRoot(document.getElementById("root")!).render(

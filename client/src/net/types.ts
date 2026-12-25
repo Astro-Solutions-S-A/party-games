@@ -1,4 +1,8 @@
 import type { OndaPrivateState, OndaStateSnapshot } from "./ondaTypes.ts";
+import type {
+  VeintiunoPrivateState,
+  VeintiunoStateSnapshot,
+} from "./veintiunoTypes.ts";
 
 export type {
   OndaBestGuessSnapshot,
@@ -13,6 +17,17 @@ export type {
   OndaStateSnapshot,
   OndaSubPhase,
 } from "./ondaTypes.ts";
+export type {
+  VeintiunoCardSnapshot,
+  VeintiunoConfigSnapshot,
+  VeintiunoEndReason,
+  VeintiunoHandSnapshot,
+  VeintiunoPrivateState,
+  VeintiunoRevealSnapshot,
+  VeintiunoStateSnapshot,
+  VeintiunoSubPhase,
+  VeintiunoVote,
+} from "./veintiunoTypes.ts";
 
 export type RoomPhase = "lobby" | "config" | "round" | "vote" | "results";
 
@@ -238,6 +253,7 @@ export interface PartyRoomSnapshot {
   impostor: ImpostorSnapshot;
   numero: NumeroSnapshot;
   onda: OndaStateSnapshot;
+  veintiuno: VeintiunoStateSnapshot;
 }
 
 export interface ImpostorPrivateState {
@@ -272,7 +288,8 @@ export interface NumeroPrivateState {
 export type GamePrivateState =
   | ImpostorPrivateState
   | NumeroPrivateState
-  | OndaPrivateState;
+  | OndaPrivateState
+  | VeintiunoPrivateState;
 
 export interface ServerErrorPayload {
   code?: string;

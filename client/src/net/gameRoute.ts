@@ -6,6 +6,7 @@ export type GameRoute =
   | "impostor"
   | "el-numero"
   | "la-onda"
+  | "veintiuno"
   | "unavailable";
 
 /**
@@ -21,6 +22,7 @@ export function resolveGameRoute(
     case "impostor":
     case "el-numero":
     case "la-onda":
+    case "veintiuno":
       return snapshot.selectedGameId;
     default:
       return "unavailable";

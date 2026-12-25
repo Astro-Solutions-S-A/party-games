@@ -7,6 +7,7 @@ import { MessageBanners } from "./components/MessageBanners.tsx";
 import { ImpostorGameView } from "./games/impostor/ImpostorGameView.tsx";
 import { NumeroGameView } from "./games/numero/NumeroGameView.tsx";
 import { OndaGameView } from "./games/onda/OndaGameView.tsx";
+import { VeintiunoGameView } from "./games/veintiuno/VeintiunoGameView.tsx";
 import { resolveGameRoute } from "./net/gameRoute.ts";
 import { entryFeedbackFor } from "./net/inlineFeedback.ts";
 import type { PartyRoomSnapshot } from "./net/types.ts";
@@ -93,6 +94,9 @@ function renderSelectedGame(
   if (route === "la-onda") {
     return <OndaGameView {...shared} privateState={privateState} />;
   }
+  if (route === "veintiuno") {
+    return <VeintiunoGameView {...shared} privateState={privateState} />;
+  }
   return (
     <UnavailableGameCard
       isHost={roomState.hostSessionId === sessionId}
@@ -171,12 +175,13 @@ function RoomTopSlot({
 }
 
 function screenKeyFor(roomState: PartyRoomSnapshot): string {
+  const subPhases: Record<string, string> = {
+    "el-numero": `numero-${roomState.numero.subPhase}`,
+    "la-onda": `onda-${roomState.onda.subPhase}`,
+    veintiuno: `veintiuno-${roomState.veintiuno.subPhase}`,
+  };
   const subPhase =
-    roomState.selectedGameId === "el-numero"
-      ? `numero-${roomState.numero.subPhase}`
-      : roomState.selectedGameId === "la-onda"
-        ? `onda-${roomState.onda.subPhase}`
-        : roomState.impostor.subPhase;
+    subPhases[roomState.selectedGameId] ?? roomState.impostor.subPhase;
   return `${roomState.phase}-${subPhase}`;
 }
 

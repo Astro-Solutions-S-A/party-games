@@ -5,6 +5,7 @@ import { runNumeroFlow } from "./layout-numero.mjs";
 import { runResetScoresStep } from "./layout-reset.mjs";
 import { runOndaFlow } from "./layout-onda.mjs";
 import { runUx8pFlow } from "./layout-ux-8p.mjs";
+import { runVeintiunoFlow } from "./layout-veintiuno.mjs";
 import {
   ARTIFACTS_DIR,
   resolveSelectedEngines,
@@ -147,6 +148,7 @@ async function runEngineSuite(engineConfig, baseUrl) {
       { name: "numero", run: runNumeroFlow, seedPlayers: true },
       { name: "onda", run: runOndaFlow, seedPlayers: true },
       { name: "ux-8p", run: runUx8pFlow, seedPlayers: false },
+      { name: "veintiuno", run: runVeintiunoFlow, seedPlayers: false },
     ]) {
       console.log(`--- [${engineConfig.name}] flow: ${flow.name}`);
       const players = [];

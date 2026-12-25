@@ -17,6 +17,7 @@ import type {
 } from "./types.ts";
 import { extractNumero } from "./snapshotNumero.ts";
 import { extractOnda } from "./snapshotOnda.ts";
+import { extractVeintiuno } from "./snapshotVeintiuno.ts";
 import {
   readBoolean,
   readMapEntries,
@@ -247,6 +248,9 @@ export function extractRoomSnapshot(rawState: unknown): PartyRoomSnapshot {
     ),
     numero: extractNumero(state.numero as Record<string, unknown> | undefined),
     onda: extractOnda(state.onda as Record<string, unknown> | undefined),
+    veintiuno: extractVeintiuno(
+      state.veintiuno as Record<string, unknown> | undefined,
+    ),
   };
 }
 

@@ -1,0 +1,161 @@
+/* 21 Mentiroso screens */
+.veintiuno-card-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.veintiuno-card {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.5rem;
+  min-height: 2.75rem;
+  padding: var(--space-1);
+  border-radius: var(--radius-xs);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.veintiuno-card.is-red {
+  color: var(--danger-text);
+}
+
+.veintiuno-card.is-hole {
+  border: 2px dashed var(--warning);
+  background: var(--warning-soft);
+}
+
+.veintiuno-card.is-back {
+  border-style: dashed;
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+
+.veintiuno-card-face {
+  font-weight: 800;
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+}
+
+.veintiuno-card-note {
+  font-size: var(--text-2xs);
+  color: var(--warning-text);
+}
+
+.veintiuno-board,
+.veintiuno-rules {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.veintiuno-board {
+  list-style: none;
+  padding: 0;
+}
+
+.veintiuno-rules {
+  padding-left: var(--space-5);
+  font-size: var(--text-sm);
+}
+
+.veintiuno-hand-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+}
+
+.veintiuno-hand-row.is-me {
+  border-color: var(--primary);
+}
+
+.veintiuno-hand-head,
+.veintiuno-hand-body,
+.veintiuno-outcome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.veintiuno-hand-head .player-name {
+  min-width: 0;
+}
+
+.veintiuno-sum,
+.veintiuno-total {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.veintiuno-sum strong,
+.veintiuno-total strong {
+  font-size: var(--text-lg);
+  color: var(--text);
+}
+
+.veintiuno-outcome strong {
+  font-size: var(--text-xl);
+}
+
+.veintiuno-points {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.veintiuno-points dd {
+  margin: 0;
+  text-align: right;
+  font-family: var(--font-mono);
+}
+
+/* Draw buttons stay within thumb reach while the board scrolls. */
+.veintiuno-actions {
+  position: sticky;
+  bottom: calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-card);
+}
+
+/*
+ * body's overflow-x: hidden makes it a scroll container, which stops sticky
+ * from tracking the viewport; clip hides the same overflow without that.
+ */
+body:has(.veintiuno-actions) {
+  overflow-x: clip;
+}
+
+/* The same change would also stick the room header, unlike every other screen. */
+body:has(.veintiuno-actions) .app-shell-header {
+  position: relative;
+}
+
+.veintiuno-reveal .spotlight-header > .badge {
+  flex-shrink: 0;
+  white-space: nowrap;
+}

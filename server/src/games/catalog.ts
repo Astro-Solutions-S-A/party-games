@@ -1,6 +1,7 @@
 import { ImpostorGame } from "./impostor/ImpostorGame.js";
 import { NumeroGame } from "./numero/NumeroGame.js";
 import { OndaGame } from "./onda/OndaGame.js";
+import { VeintiunoGame } from "./veintiuno/VeintiunoGame.js";
 import type { GameCatalogMetadata, GameModule } from "./types.js";
 
 export const GAME_CATALOG: readonly GameCatalogMetadata[] = [
@@ -30,6 +31,14 @@ export const GAME_CATALOG: readonly GameCatalogMetadata[] = [
     badge: "",
     minPlayers: 3,
   },
+  {
+    id: "veintiuno",
+    name: "21 Mentiroso",
+    description: "Pide cartas a tu ritmo y adivina quién se pasó de 21 sin decirlo.",
+    enabled: true,
+    badge: "",
+    minPlayers: 3,
+  },
 ] as const;
 
 export function getGameCatalogEntry(gameId: string): GameCatalogMetadata | undefined {
@@ -44,6 +53,8 @@ export function createGameModule(gameId: string): GameModule {
       return new NumeroGame();
     case "la-onda":
       return new OndaGame();
+    case "veintiuno":
+      return new VeintiunoGame();
     default:
       throw new Error(`Juego no disponible: ${gameId}`);
   }

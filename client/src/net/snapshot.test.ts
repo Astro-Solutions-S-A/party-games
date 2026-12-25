@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { resolveGameRoute } from "./gameRoute.ts";
 import { extractRoomSnapshot, extractSyncedSnapshot } from "./snapshot.ts";
+import { parseVeintiunoPrivateState } from "./veintiunoPrivate.ts";
 
 const full = (selectedGameId: string, phase = "config") => ({
   roomCode: "ABCD",
@@ -115,4 +116,108 @@ test("extracts ranked result entries for impostor, numero, and onda", () => {
     [10, 8, 8, 1],
   );
   assert.deepEqual(snap.onda.result.entries.map((e) => e.rank), [1, 1]);
+});
+
+test("veintiuno routes to its own game", () => {
+  assert.equal(resolveGameRoute(extractRoomSnapshot(full("veintiuno"))), "veintiuno");
+});
+
+test("veintiuno state falls back to defaults on missing or garbage input", () => {
+  for (const veintiuno of [undefined, "nope", { config: 4, hands: 7, lastReveal: null }]) {
+    const state = extractRoomSnapshot({ ...full("veintiuno"), veintiuno }).veintiuno;
+    assert.equal(state.subPhase, "idle");
+    assert.deepEqual(state.config, { rounds: 3, drawSeconds: 30, voteSeconds: 15 });
+    assert.deepEqual(state.hands, []);
+    assert.equal(state.lastReveal.sessionId, "");
+    assert.equal(state.lastReveal.hiddenCard, null);
+    assert.deepEqual(state.result, { reason: "", entries: [] });
+  }
+});
+
+test("veintiuno hands, reveal and ranked results are extracted", () => {
+  const { veintiuno } = extractRoomSnapshot({
+    ...full("veintiuno", "results"),
+    veintiuno: {
+      subPhase: "reveal",
+      hands: [
+        {
+          sessionId: "a",
+          name: "Ana",
+          cards: [{ rank: "10", suit: "hearts" }, { rank: "Z", suit: "hearts" }, {}],
+          visibleSum: 10,
+          stood: true,
+        },
+      ],
+      lastReveal: {
+        sessionId: "a",
+        name: "Ana",
+        kind: "public_over",
+        hiddenRank: "K",
+        hiddenSuit: "spades",
+        total: 22,
+        isOver: true,
+        votes: [{ sessionId: "b", name: "Bruno", saidOver: true, correct: true, points: 2 }],
+      },
+      result: {
+        reason: "rounds_completed",
+        entries: [
+          { sessionId: "a", name: "Ana", totalPoints: 30, matchPoints: 22, rank: 1 },
+          { sessionId: "b", name: "Bruno", totalPoints: 4, matchPoints: -3, rank: 2 },
+        ],
+      },
+    },
+  });
+
+  assert.deepEqual(veintiuno.hands[0].cards, [{ rank: "10", suit: "hearts" }]);
+  assert.equal(veintiuno.hands[0].stood, true);
+  assert.equal(veintiuno.hands[0].resolved, false);
+  assert.equal(veintiuno.lastReveal.kind, "public_over");
+  assert.deepEqual(veintiuno.lastReveal.hiddenCard, { rank: "K", suit: "spades" });
+  assert.equal(veintiuno.lastReveal.votes[0].points, 2);
+  assert.deepEqual(veintiuno.result.entries.map((e) => [e.matchPoints, e.rank]), [
+    [22, 1],
+    [-3, 2],
+  ]);
+});
+
+test("veintiuno private state is parsed and sanitized", () => {
+  assert.equal(parseVeintiunoPrivateState(null), null);
+  assert.equal(parseVeintiunoPrivateState({ gameId: "la-onda" }), null);
+  assert.deepEqual(
+    parseVeintiunoPrivateState({
+      gameId: "veintiuno",
+      subPhase: "voting",
+      hiddenCard: { rank: "A", suit: "clubs" },
+      total: 23,
+      isOver: true,
+      myVote: "not_over",
+    }),
+    {
+      gameId: "veintiuno",
+      subPhase: "voting",
+      spectator: false,
+      hiddenCard: { rank: "A", suit: "clubs" },
+      total: 23,
+      isOver: true,
+      myVote: "not_over",
+    },
+  );
+  assert.deepEqual(
+    parseVeintiunoPrivateState({
+      gameId: "veintiuno",
+      hiddenCard: { rank: 1 },
+      total: "21",
+      isOver: "yes",
+      myVote: "maybe",
+    }),
+    {
+      gameId: "veintiuno",
+      subPhase: "idle",
+      spectator: false,
+      hiddenCard: null,
+      total: null,
+      isOver: false,
+      myVote: null,
+    },
+  );
 });

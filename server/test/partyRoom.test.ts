@@ -16,12 +16,13 @@ describe("PartyRoom lobby, validation, and reconnection lifecycle", () => {
     const harness = await TestPartyRoomHarness.create();
 
     const games = Array.from(harness.room.state.games);
-    expect(games.map((g) => g.id)).toEqual(["impostor", "el-numero", "la-onda"]);
+    expect(games.map((g) => g.id)).toEqual(["impostor", "el-numero", "la-onda", "veintiuno"]);
     expect(games[0].enabled).toBe(true);
     expect(games[1].enabled).toBe(true);
     expect(games[1].badge).toBe("");
     expect(games[2].enabled).toBe(true);
     expect(games[2].badge).toBe("");
+    expect(games[3]).toMatchObject({ name: "21 Mentiroso", enabled: true, minPlayers: 3 });
 
     // Empty name rejected
     expect(() => harness.join("p0", "   ")).toThrowError(ServerError);
