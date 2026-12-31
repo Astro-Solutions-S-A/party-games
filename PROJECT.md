@@ -18,6 +18,8 @@ fecha_inicio: "2026-12-05"
 url_demo: "https://pg.astro-solutions.net"
 url_repositorio: "https://github.com/Astro-Solutions-S-A/party-games"
 imagenes:
+  - src: "docs/images/00-principal.png"
+    alt: "Pantalla principal de Party Games con el formulario para crear sala y la explicación de cómo funciona"
   - src: "docs/images/01-inicio.png"
     alt: "Pantalla de inicio de Party Games para crear o unirse a una sala desde el celular"
   - src: "docs/images/02-sala.png"
