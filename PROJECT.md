@@ -32,17 +32,20 @@ imagenes:
     alt: "Revelación de espectro en La Onda con marcas de cada jugador y puntajes por cercanía"
   - src: "docs/images/06-resultados.png"
     alt: "Pantalla de resultados con marcador acumulado de la sala y controles del anfitrión"
+  - src: "docs/images/07-21-mentiroso.png"
+    alt: "Votación en 21 Mentiroso para decidir si un jugador se pasó de 21, con su carta oculta y la mano propia"
 ---
 
 ## Descripción
 
 **Party Games** es una plataforma web *mobile-first* diseñada para jugar en persona durante reuniones y fiestas usando únicamente el navegador del celular, sin cuentas, descargas ni registros previos. Una persona crea una sala, comparte un código de 4 letras y el resto del grupo se une al instante para jugar en tiempo real.
 
-La plataforma incluye actualmente tres juegos completos con reglas y puntuación integradas:
+La plataforma incluye actualmente cuatro juegos completos con reglas y puntuación integradas:
 
 - **Impostor:** los jugadores envían palabras o conceptos, el servidor asigna un secreto a los inocentes (excluyendo siempre las entradas del impostor) y el grupo da pistas en voz alta por turnos hasta abrir votación, con desempate automático e intento final del impostor descubierto.
 - **El número:** cada jugador recibe un número secreto asignado por otro participante que todos ven menos él. Incluye temas configurables con rango y paso (Edad, Nota del 1 al 10, Precio en colones o Personalizado), pozo de preguntas sugeridas, bonificación por rondas sin usar, espectadores para ingresos tardíos y la regla opcional de *Última oportunidad*.
 - **La Onda:** juego de espectro (0–100) con más de 40 espectros en español. Quien da la pista conoce el objetivo secreto, cuenta con 45 s y un cambio único de espectro, y el resto fija su posición en el deslizador antes de la revelación visual con zonas de puntuación por cercanía.
+- **21 Mentiroso:** variante del 21 con faroles. Cada jugador tiene una carta oculta que solo él ve y pide cartas o se planta; si se pasa de 21, nadie más se entera. Luego la mesa vota en secreto si cada mano dudosa se pasó, y se ganan puntos por acercarse a 21, engañar a la mesa o acertar el voto.
 
 Los puntajes pertenecen a la sala y se acumulan al cambiar entre juegos, con opción para que el anfitrión los reinicie desde la sala de espera.
 
@@ -69,5 +72,5 @@ Se construyó un monorepo TypeScript dividido en un **servidor autoritativo con 
 ## Resultado
 
 - **En producción:** aplicación activa y verificada en [pg.astro-solutions.net](https://pg.astro-solutions.net) con conexión WebSocket estable a través de Cloudflare y despliegue en un solo contenedor.
-- **Tres juegos jugables de principio a fin** (Impostor, El número y La Onda) sobre una misma base extensible que permite incorporar nuevos juegos reutilizando sala, reconexión, puntajes y componentes visuales.
+- **Cuatro juegos jugables de principio a fin** (Impostor, El número, La Onda y 21 Mentiroso) sobre una misma base extensible que permite incorporar nuevos juegos reutilizando sala, reconexión, puntajes y componentes visuales.
 - **Cobertura automatizada multi-motor:** validación continua de reglas de juego, reconexión, persistencia de puntajes entre juegos, detección de bundles desactualizados y verificación visual de layout móvil en perfiles Android (`360×640`) e iPhone (`375×629`).
